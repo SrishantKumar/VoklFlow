@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="500" viewBox="0 0 1000 500" role="img" aria-label="VolkFlow">
+  <rect width="1000" height="500" fill="#17181b"/>
+  <image href="mark.svg" x="77" y="122" width="256" height="256"/>
+  <text x="372" y="296" font-family="system-ui,sans-serif" font-size="129" font-weight="700" fill="#f5f6f8">VolkFlow</text>
+</svg>

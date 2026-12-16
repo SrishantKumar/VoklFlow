@@ -1,0 +1,25 @@
+# Generated dependencies, packages and native modules
+node_modules/
+dist/
+native/*.node
+*.log
+
+# Local configuration, secrets and dictation data
+.env
+.env.*
+!.env.example
+.volkflow/
+volkflow-data.json
+*.wav
+*.p12
+*.pfx
+*.key
+*.pem
+
+# Editor, OS and local assistant files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.agents/
+skills-lock.json

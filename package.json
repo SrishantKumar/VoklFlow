@@ -1,0 +1,66 @@
+{
+  "name": "volkflow",
+  "productName": "VolkFlow",
+  "version": "1.1.0",
+  "description": "Hold a key, speak, release. Clean text pastes at your cursor.",
+  "main": "main.js",
+  "author": "Sochworks Studios",
+  "scripts": {
+    "start": "electron .",
+    "prestart": "node -e \"if(process.platform==='darwin') require('child_process').execFileSync('sh',['native/build.sh'])\"",
+    "dist": "npm run dist:win",
+    "dist:mac": "sh native/build.sh && electron-builder --mac dmg --arm64",
+    "dist:win": "electron-builder --win zip --x64",
+    "dist:installer": "electron-builder --win nsis --x64"
+  },
+  "build": {
+    "appId": "site.sochworks.volkflow",
+    "productName": "VolkFlow",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "tray.png",
+      "package.json",
+      "interface.css",
+      "sidebar.js"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
+      "artifactName": "VolkFlow-Windows.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "copyright": "A product by Sochworks Studios",
+    "mac": {
+      "icon": "build/icon.png",
+      "target": "dmg",
+      "identity": null,
+      "artifactName": "VolkFlow-macOS.dmg",
+      "extraResources": [
+        "native/keys.node"
+      ],
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "VolkFlow uses your microphone to transcribe speech when you dictate."
+      }
+    },
+    "afterPack": "./native/brand.js"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8",
+    "resedit": "1.7.2"
+  },
+  "homepage": "https://sochworks.site/"
+}

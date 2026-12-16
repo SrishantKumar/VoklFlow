@@ -1,0 +1,101 @@
+# VolkFlow
+
+**Voice dictation for macOS and Windows** · A product by [Sochworks Studios](https://sochworks.site/)
+
+Hold your talk key, speak, and release to paste the transcript at your cursor. Use Groq for cloud transcription or run Whisper locally with your own model.
+
+![VolkFlow in dark mode with the talk button, writing styles and recent dictations](docs/home-dark.png)
+
+[Light mode](docs/home-light.png) · [Sidebar hidden](docs/home-collapsed.png) · [Run from source](#run-from-source) · [First dictation](#first-dictation)
+
+## What you can do
+
+- **Dictate hands-free.** Double-tap the talk key to keep recording. Tap once more to stop.
+- **Edit by voice.** With Groq configured, select text in another app and say “Hey VolkFlow, make this more formal.”
+- **Choose a writing style.** Switch between Clean, Email, Chat, AI prompt, Notes, Custom and Raw.
+- **Personalize the transcript.** Add spellings to Dictionary, expand phrases with Snippets, or say “new line” and “new paragraph.”
+- **Review your work.** Copy or delete past dictations in History. Check recording time and estimated Groq usage in Settings.
+
+## Run from source
+
+This repository contains source code. If you already have a packaged copy, skip to [Install a packaged build](#install-a-packaged-build).
+
+| Platform | Requirements |
+| --- | --- |
+| macOS on Apple silicon | Git, Node.js 22 with npm and Node headers, Xcode Command Line Tools |
+| Windows x64 | Git, Node.js 22 with npm, Windows PowerShell and curl |
+
+On Mac, run `xcode-select --install` if the command line tools are missing. Use an arm64 Node installation. If the compiler cannot find `node_api.h`, set `NODE_INCLUDE_DIR` to its containing directory. If you use nvm, run `nvm install` from the repository directory before installing dependencies.
+
+```sh
+git clone https://github.com/SrishantKumar/VoklFlow.git
+cd VoklFlow
+npm ci
+npm start
+```
+
+The first install downloads Electron. On macOS, the start script also compiles the native talk-key helper. Open the app through `npm start` so the desktop features are available.
+
+## Install a packaged build
+
+- **Mac** — Open `VolkFlow-macOS.dmg`, drag VolkFlow into Applications, then launch it there. The build is ad hoc signed and has no Apple notarization.
+- **Windows** — Extract the entire `VolkFlow-Windows.zip` and run `VolkFlow.exe` from the extracted folder. Keep its supporting files together. The Windows build is unsigned.
+
+## First dictation
+
+1. Open **Settings** and select your microphone. On Mac, click **Grant access**. Allow Microphone for recording and Accessibility for global shortcuts and automatic paste. Check both under **System Settings → Privacy & Security** if prompted. On Windows, allow desktop apps to use the microphone.
+2. Choose a speech engine below. For your first test, leave **Paste into the active app** enabled.
+3. Place the cursor in a blank note. Hold the default talk key, say “Meeting notes, new line, review the draft” and release. The transcript should appear in the note and in History.
+
+| Action | macOS | Windows |
+| --- | --- | --- |
+| Hold to dictate | Left Control + Left Option | Left Ctrl + Left Alt |
+| Show or hide sidebar | ⌘B | Ctrl+B |
+| Quit after closing the window | Menu bar icon → Quit | System tray icon → Quit |
+
+To change the shortcut, click **Settings → Talk key** and press your preferred key or combination. A bound key may stop typing normally while the app is running. The sidebar button in the upper left remembers your preference on desktop.
+
+### Groq
+
+Create a key at [Groq Console](https://console.groq.com/keys). Choose **Cloud Whisper via Groq**, paste the key into **Groq API key**, and click outside the field to save. This mode needs internet access. Usage limits depend on your Groq account.
+
+### Local Whisper
+
+Install [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and download a compatible model. Choose **Local Whisper** and enter a command that prints the transcript to standard output. VolkFlow substitutes the recorded 16 kHz WAV path for `{file}`. Keep the quotes around the placeholder and adjust the paths for your machine.
+
+**macOS example**
+
+```sh
+/opt/homebrew/bin/whisper-cli -m "$HOME/whisper/ggml-base.en.bin" -f "{file}" -nt -np
+```
+
+**Windows example**
+
+```bat
+"C:\whisper\whisper-cli.exe" -m "%USERPROFILE%\whisper\ggml-base.en.bin" -f "{file}" -nt -np
+```
+
+Only use commands you trust. Local transcription works without a Groq key. AI rewriting and Command Mode require Groq.
+
+## Build packages
+
+Run these after `npm ci`. Outputs go into the ignored `dist/` directory.
+
+| Command | Output |
+| --- | --- |
+| `npm run dist:mac` on Apple silicon | `VolkFlow-macOS.dmg` |
+| `npm run dist:win` | `VolkFlow-Windows.zip` for Windows x64 |
+| `npm run dist:installer` on Windows | Windows NSIS installer |
+
+## Data and privacy
+
+Settings, history, the API key and working files can remain on disk in plaintext. Use **Settings → Open VolkFlow folder** to inspect them. The default folder is `~/.volkflow` on Mac or `%USERPROFILE%\.volkflow` on Windows. Keep it private.
+
+Groq transcription sends audio and dictionary hints to Groq. AI editing may also send transcripts, dictionary entries and selected text. For offline transcription, choose a local command that runs entirely on your device. Automatic paste replaces the clipboard contents.
+
+## Troubleshooting
+
+- **The talk key does nothing.** Check the shortcut and engine in Settings. On Mac, confirm Accessibility access for the copy you launched and reopen it. In development, the permission may appear under Electron.
+- **Text appears in History but not in another app.** Check automatic paste, click **Test paste in 3s**, and focus a blank note before the timer ends.
+- **The microphone is missing.** Select **Refresh microphones**, check system permissions, then try the system default.
+- **Electron fails to install.** Check `node --version`, switch to Node.js 22, and rerun `npm ci` with install scripts enabled.
