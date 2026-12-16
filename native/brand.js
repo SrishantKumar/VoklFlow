@@ -5,14 +5,14 @@ const pkg = require('../package.json');
 module.exports = async ({electronPlatformName, appOutDir}) => {
   if (electronPlatformName === 'darwin') {
     const run = require('child_process').execFileSync;
-    const app = appOutDir+'/VolkFlow.app';
+    const app = appOutDir+'/VoklFlow.app';
     run('codesign',['--force','--sign','-',app+'/Contents/Resources/native/keys.node']);
     run('codesign',['--force','--deep','--sign','-',app]);
     run('codesign',['--verify','--deep','--strict',app]);
     return;
   }
   if (electronPlatformName !== 'win32') return;
-  const file = appOutDir + '/VolkFlow.exe';
+  const file = appOutDir + '/VoklFlow.exe';
   const exe = R.NtExecutable.from(fs.readFileSync(file), {ignoreCert:true});
   const res = R.NtExecutableResource.from(exe);
   const icons = R.Data.IconFile.from(fs.readFileSync('build/icon.ico')).icons.map(i=>i.data);
@@ -25,7 +25,7 @@ module.exports = async ({electronPlatformName, appOutDir}) => {
   for (const lang of info.getAllLanguagesForStringValues()) {
     info.setStringValues(lang, {CompanyName:pkg.author, ProductName:pkg.productName,
       FileDescription:pkg.productName, InternalName:pkg.productName,
-      OriginalFilename:'VolkFlow.exe', LegalCopyright:pkg.build.copyright});
+      OriginalFilename:'VoklFlow.exe', LegalCopyright:pkg.build.copyright});
   }
   info.outputToResourceEntries(res.entries);
   res.outputResource(exe);

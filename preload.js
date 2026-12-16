@@ -40,4 +40,4 @@ const desktop = {
   Menu: { setApplicationMenu: noop },
   install: { state: async () => 'installed', open: noop, request: noop }
 };
-window.volkflow = { use: async name => { if (name === 'desktop') return desktop; throw new Error('not available'); } };
+window.voklflow = { use: async name => { if (name === 'desktop') return desktop; throw new Error('not available'); } };

@@ -27,13 +27,13 @@
     toggle.title = toggle.getAttribute('aria-label') + (mac?' (⌘B)':' (Ctrl+B)');
     if (!open && sidebar.contains(document.activeElement)) toggle.focus();
   }
-  function restore() { show(!narrow.matches && localStorage.getItem('volkflow.sidebar') !== 'hidden'); }
+  function restore() { show(!narrow.matches && localStorage.getItem('voklflow.sidebar') !== 'hidden'); }
   restore();
   narrow.addEventListener('change', restore);
   toggle.onclick = () => {
     const open = app.classList.contains('closed');
     show(open);
-    if (!narrow.matches) localStorage.setItem('volkflow.sidebar', open?'visible':'hidden');
+    if (!narrow.matches) localStorage.setItem('voklflow.sidebar', open?'visible':'hidden');
   };
   document.querySelector('#shade').onclick = () => show(false);
   document.addEventListener('keydown', e => {

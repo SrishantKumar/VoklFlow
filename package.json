@@ -1,6 +1,6 @@
 {
-  "name": "volkflow",
-  "productName": "VolkFlow",
+  "name": "voklflow",
+  "productName": "VoklFlow",
   "version": "1.1.0",
   "description": "Hold a key, speak, release. Clean text pastes at your cursor.",
   "main": "main.js",
@@ -14,8 +14,8 @@
     "dist:installer": "electron-builder --win nsis --x64"
   },
   "build": {
-    "appId": "site.sochworks.volkflow",
-    "productName": "VolkFlow",
+    "appId": "site.sochworks.voklflow",
+    "productName": "VoklFlow",
     "files": [
       "main.js",
       "preload.js",
@@ -33,7 +33,7 @@
       "target": "nsis",
       "icon": "build/icon.ico",
       "signAndEditExecutable": false,
-      "artifactName": "VolkFlow-Windows.${ext}"
+      "artifactName": "VoklFlow-Windows.${ext}"
     },
     "nsis": {
       "oneClick": true,
@@ -47,12 +47,12 @@
       "icon": "build/icon.png",
       "target": "dmg",
       "identity": null,
-      "artifactName": "VolkFlow-macOS.dmg",
+      "artifactName": "VoklFlow-macOS.dmg",
       "extraResources": [
         "native/keys.node"
       ],
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "VolkFlow uses your microphone to transcribe speech when you dictate."
+        "NSMicrophoneUsageDescription": "VoklFlow uses your microphone to transcribe speech when you dictate."
       }
     },
     "afterPack": "./native/brand.js"

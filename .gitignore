@@ -8,8 +8,8 @@ native/*.node
 .env
 .env.*
 !.env.example
-.volkflow/
-volkflow-data.json
+.voklflow/
+voklflow-data.json
 *.wav
 *.p12
 *.pfx

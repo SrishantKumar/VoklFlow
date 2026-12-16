@@ -75,7 +75,7 @@ static napi_value watch(napi_env env,napi_callback_info info) {
         CGEventMask mask=CGEventMaskBit(kCGEventKeyDown)|CGEventMaskBit(kCGEventKeyUp)|CGEventMaskBit(kCGEventFlagsChanged);
         tap=CGEventTapCreate(kCGSessionEventTap,kCGHeadInsertEventTap,kCGEventTapOptionDefault,mask,handle,NULL);
         if (tap) {
-            napi_create_string_utf8(env,"VolkFlow talk key",NAPI_AUTO_LENGTH,&label);
+            napi_create_string_utf8(env,"VoklFlow talk key",NAPI_AUTO_LENGTH,&label);
             napi_create_threadsafe_function(env,args[1],NULL,label,0,1,NULL,NULL,NULL,sendState,&callback);
             source=CFMachPortCreateRunLoopSource(NULL,tap,0);
             CFRunLoopAddSource(CFRunLoopGetMain(),source,kCFRunLoopCommonModes);

@@ -7,15 +7,33 @@ const procs = new Map(); let pid = 0;
 function show() { if (!win) return; win.show(); win.focus(); }
 app.on('second-instance', show);
 
+// Import only the previous profile, never temporary recordings or generated scripts.
+function importPreviousProfile(home) {
+  const previous = 'volkflow';
+  const source = path.join(home, '.' + previous, previous + '-data.json');
+  const folder = path.join(home, '.voklflow');
+  const target = path.join(folder, 'voklflow-data.json');
+  if (fs.existsSync(target) || !fs.existsSync(source)) return;
+  try {
+    const profile = JSON.parse(fs.readFileSync(source, 'utf8'));
+    if (profile.cfg?.wake?.toLowerCase() === previous) profile.cfg.wake = 'VoklFlow';
+    fs.mkdirSync(folder, {recursive:true, mode:0o700});
+    fs.writeFileSync(target, JSON.stringify(profile), {flag:'wx', mode:0o600});
+  } catch (error) {
+    console.warn('Could not import the previous dictation profile.', error.code || error.name);
+  }
+}
+
 app.whenReady().then(() => {
+  importPreviousProfile(os.homedir());
   win = new BrowserWindow({
     ...(mac ? {titleBarStyle:'hiddenInset',trafficLightPosition:{x:16,y:18}} : {}),
-    width: 1040, height: 720, minWidth: 380, minHeight: 560, title: 'VolkFlow', autoHideMenuBar: true,
+    width: 1040, height: 720, minWidth: 380, minHeight: 560, title: 'VoklFlow', autoHideMenuBar: true,
     icon: path.join(__dirname, 'tray.png'),
     webPreferences: { backgroundThrottling: false, preload: path.join(__dirname, 'preload.js'), contextIsolation: false, nodeIntegration: false, sandbox: false }
   });
   if (mac) {
-    app.setAboutPanelOptions({applicationName:'VolkFlow',copyright:'A product by Sochworks Studios'});
+    app.setAboutPanelOptions({applicationName:'VoklFlow',copyright:'A product by Sochworks Studios'});
     Menu.setApplicationMenu(Menu.buildFromTemplate([
       {role:'appMenu'}, {role:'editMenu'}, {role:'windowMenu'},
       {role:'help',submenu:[{label:'Sochworks Studios',click:studio}]}
@@ -27,9 +45,9 @@ app.whenReady().then(() => {
   win.on('close', e => { if (!quitting) { e.preventDefault(); win.hide(); } });
   const icon = nativeImage.createFromPath(path.join(__dirname, 'tray.png'));
   tray = new Tray(mac ? icon.resize({width:18,height:18}) : icon);
-  tray.setToolTip('VolkFlow — hold your talk key to dictate');
+  tray.setToolTip('VoklFlow — hold your talk key to dictate');
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Open VolkFlow', click: show },
+    { label: 'Open VoklFlow', click: show },
     { label: 'A product by Sochworks Studios', click: studio },
     { label: 'Quit', click: () => { quitting = true; app.quit(); } }
   ]));
@@ -72,7 +90,7 @@ const { systemPreferences, clipboard, Notification } = require('electron');
 const mac = process.platform === 'darwin';
 const studio = () => shell.openExternal('https://sochworks.site/');
 ipcMain.handle('studio', studio);
-ipcMain.handle('notify', (_, options) => new Notification({title:'VolkFlow',body:options.body}).show());
+ipcMain.handle('notify', (_, options) => new Notification({title:'VoklFlow',body:options.body}).show());
 if (mac) {
   const keys = require(path.join(app.isPackaged ? process.resourcesPath : __dirname,'native/keys.node'));
   const trusted = () => systemPreferences.isTrustedAccessibilityClient(false);
@@ -91,7 +109,7 @@ if (mac) {
   }));
   ipcMain.handle('mac.action', async (_, action, text) => {
     if (action === 'paste') clipboard.writeText(text);
-    if (!trusted()) throw Error('Allow VolkFlow in System Settings → Privacy & Security → Accessibility.');
+    if (!trusted()) throw Error('Allow VoklFlow in System Settings → Privacy & Security → Accessibility.');
     if (action === 'copy') {
       const previous = clipboard.readText();
       clipboard.clear();

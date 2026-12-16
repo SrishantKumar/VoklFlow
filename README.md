@@ -1,17 +1,17 @@
-# VolkFlow
+# VoklFlow
 
 **Voice dictation for macOS and Windows** · A product by [Sochworks Studios](https://sochworks.site/)
 
 Hold your talk key, speak, and release to paste the transcript at your cursor. Use Groq for cloud transcription or run Whisper locally with your own model.
 
-![VolkFlow in dark mode with the talk button, writing styles and recent dictations](docs/home-dark.png)
+![VoklFlow in dark mode with the talk button, writing styles and recent dictations](docs/home-dark.png)
 
 [Light mode](docs/home-light.png) · [Sidebar hidden](docs/home-collapsed.png) · [Run from source](#run-from-source) · [First dictation](#first-dictation)
 
 ## What you can do
 
 - **Dictate hands-free.** Double-tap the talk key to keep recording. Tap once more to stop.
-- **Edit by voice.** With Groq configured, select text in another app and say “Hey VolkFlow, make this more formal.”
+- **Edit by voice.** With Groq configured, select text in another app and say “Hey VoklFlow, make this more formal.”
 - **Choose a writing style.** Switch between Clean, Email, Chat, AI prompt, Notes, Custom and Raw.
 - **Personalize the transcript.** Add spellings to Dictionary, expand phrases with Snippets, or say “new line” and “new paragraph.”
 - **Review your work.** Copy or delete past dictations in History. Check recording time and estimated Groq usage in Settings.
@@ -38,8 +38,10 @@ The first install downloads Electron. On macOS, the start script also compiles t
 
 ## Install a packaged build
 
-- **Mac** — Open `VolkFlow-macOS.dmg`, drag VolkFlow into Applications, then launch it there. The build is ad hoc signed and has no Apple notarization.
-- **Windows** — Extract the entire `VolkFlow-Windows.zip` and run `VolkFlow.exe` from the extracted folder. Keep its supporting files together. The Windows build is unsigned.
+- **Mac** — Open `VoklFlow-macOS.dmg`, drag VoklFlow into Applications, then launch it there. The build is ad hoc signed and has no Apple notarization.
+- **Windows** — Extract the entire `VoklFlow-Windows.zip` and run `VoklFlow.exe` from the extracted folder. Keep its supporting files together. The Windows build is unsigned.
+
+When upgrading from the earlier spelling, quit the previous app first. On first launch, VoklFlow copies the previous settings and history if no new profile exists. The original stays in place. You may need to grant macOS permissions again.
 
 ## First dictation
 
@@ -61,7 +63,7 @@ Create a key at [Groq Console](https://console.groq.com/keys). Choose **Cloud Wh
 
 ### Local Whisper
 
-Install [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and download a compatible model. Choose **Local Whisper** and enter a command that prints the transcript to standard output. VolkFlow substitutes the recorded 16 kHz WAV path for `{file}`. Keep the quotes around the placeholder and adjust the paths for your machine.
+Install [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and download a compatible model. Choose **Local Whisper** and enter a command that prints the transcript to standard output. VoklFlow substitutes the recorded 16 kHz WAV path for `{file}`. Keep the quotes around the placeholder and adjust the paths for your machine.
 
 **macOS example**
 
@@ -83,13 +85,13 @@ Run these after `npm ci`. Outputs go into the ignored `dist/` directory.
 
 | Command | Output |
 | --- | --- |
-| `npm run dist:mac` on Apple silicon | `VolkFlow-macOS.dmg` |
-| `npm run dist:win` | `VolkFlow-Windows.zip` for Windows x64 |
+| `npm run dist:mac` on Apple silicon | `VoklFlow-macOS.dmg` |
+| `npm run dist:win` | `VoklFlow-Windows.zip` for Windows x64 |
 | `npm run dist:installer` on Windows | Windows NSIS installer |
 
 ## Data and privacy
 
-Settings, history, the API key and working files can remain on disk in plaintext. Use **Settings → Open VolkFlow folder** to inspect them. The default folder is `~/.volkflow` on Mac or `%USERPROFILE%\.volkflow` on Windows. Keep it private.
+Settings, history, the API key and working files can remain on disk in plaintext. Use **Settings → Open VoklFlow folder** to inspect them. The default folder is `~/.voklflow` on Mac or `%USERPROFILE%\.voklflow` on Windows. Keep it private.
 
 Groq transcription sends audio and dictionary hints to Groq. AI editing may also send transcripts, dictionary entries and selected text. For offline transcription, choose a local command that runs entirely on your device. Automatic paste replaces the clipboard contents.
 
