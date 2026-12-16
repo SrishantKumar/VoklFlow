@@ -46,7 +46,7 @@ When upgrading from the earlier spelling, quit the previous app first. On first 
 ## First dictation
 
 1. Open **Settings** and select your microphone. On Mac, click **Grant access**. Allow Microphone for recording and Accessibility for global shortcuts and automatic paste. Check both under **System Settings → Privacy & Security** if prompted. On Windows, allow desktop apps to use the microphone.
-2. Choose a speech engine below. For your first test, leave **Paste into the active app** enabled.
+2. Choose a speech engine below. For your first test, leave **Paste into the original app** enabled.
 3. Place the cursor in a blank note. Hold the default talk key, say “Meeting notes, new line, review the draft” and release. The transcript should appear in the note and in History.
 
 | Action | macOS | Windows |
@@ -56,6 +56,18 @@ When upgrading from the earlier spelling, quit the previous app first. On first 
 | Quit after closing the window | Menu bar icon → Quit | System tray icon → Quit |
 
 To change the shortcut, click **Settings → Talk key** and press your preferred key or combination. A bound key may stop typing normally while the app is running. The sidebar button in the upper left remembers your preference on desktop.
+
+### Dictate in another app
+
+1. Keep VoklFlow running. You can close its main window.
+2. Click in an editable field, such as a WhatsApp draft, a note, an email body, or a chat composer.
+3. Hold the talk key, speak, then release. Keep the text field focused until transcription finishes. Review the draft before sending.
+
+For mouse control, choose **Floating mic** on Home or **Floating microphone** in the tray menu. Focus your text field, click **Dictate**, then click **Stop**. Close the mic with ×. The large microphone in the main window is for recording inside VoklFlow.
+
+VoklFlow checks the destination before requesting paste. If it detects a focus change or cannot target the app, use **⌘V** or **Ctrl+V** to paste the copy. Some apps expose one shared editor for multiple conversations or block synthetic input. Keep the same conversation open. Avoid password fields. A paste request cannot guarantee the receiving app accepted it.
+
+Voice-triggered Enter is off by default. The optional **Allow “press Enter”** setting may send a message when your dictation ends in “press enter” or “hit enter.”
 
 ### Groq
 
@@ -101,3 +113,8 @@ Groq transcription sends audio and dictionary hints to Groq. AI editing may also
 - **Text appears in History but not in another app.** Check automatic paste, click **Test paste in 3s**, and focus a blank note before the timer ends.
 - **The microphone is missing.** Select **Refresh microphones**, check system permissions, then try the system default.
 - **Electron fails to install.** Check `node --version`, switch to Node.js 22, and rerun `npm ci` with install scripts enabled.
+
+
+## Cross-app test on macOS
+
+Run `npm run test:cross-app` in a desktop session with Accessibility access for Electron. Keep the temporary draft focused during the test. The test uses synthetic audio and a local transcript stub. It checks insertion in a separate AppKit editor and clipboard fallback when focus changes. It temporarily replaces the clipboard and restores plain text only.

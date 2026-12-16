@@ -1,7 +1,7 @@
 {
   "name": "voklflow",
   "productName": "VoklFlow",
-  "version": "1.1.0",
+  "version": "1.2.1",
   "description": "Hold a key, speak, release. Clean text pastes at your cursor.",
   "main": "main.js",
   "author": "Sochworks Studios",
@@ -11,7 +11,8 @@
     "dist": "npm run dist:win",
     "dist:mac": "sh native/build.sh && electron-builder --mac dmg --arm64",
     "dist:win": "electron-builder --win zip --x64",
-    "dist:installer": "electron-builder --win nsis --x64"
+    "dist:installer": "electron-builder --win nsis --x64",
+    "test:cross-app": "sh native/build.sh && electron tests/cross-app.js"
   },
   "build": {
     "appId": "site.sochworks.voklflow",
@@ -23,7 +24,10 @@
       "tray.png",
       "package.json",
       "interface.css",
-      "sidebar.js"
+      "sidebar.js",
+      "floating.html",
+      "floating.js",
+      "voice-mark.js"
     ],
     "directories": {
       "buildResources": "build",

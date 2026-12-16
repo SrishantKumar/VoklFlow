@@ -36,13 +36,18 @@
 <section class="view on" id="v-home">
   <div class="console">
     <div class="wave"><canvas id="wave" aria-hidden="true"></canvas></div>
-    <button class="talk" id="talk" aria-label="Start dictation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button class="talk" id="talk" aria-label="Start dictation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><voice-mark aria-hidden="true"></voice-mark></button>
     <div class="cons-r">
       <div class="state" id="state">Ready to listen</div>
 
       <div class="live" id="live">Hold your talk key to dictate, then release to paste.</div>
       <div class="chips" id="chips"></div>
     </div>
+  </div>
+  <div class="anywhere">
+    <div><strong>Dictate in other apps</strong>
+      <p id="destinationHint">Click a message, note or email and hold your talk key.</p></div>
+    <button id="anywhere">Floating mic</button>
   </div>
   <div class="stats">
     <div><b id="sWords">0</b><span>Words this week</span></div>
@@ -64,14 +69,14 @@
     <div class="fc"><h3><b>03</b>Auto clean-up</h3><p>Removes ums and false starts, adds punctuation and capital letters.</p><div class="try">"um so like send it tomorrow" becomes "Send it tomorrow."</div></div>
     <div class="fc"><h3><b>04</b>Backtrack</h3><p>Change your mind mid-sentence. VoklFlow keeps only the correction.</p><div class="try">"Coffee at 2, actually 3" becomes "Coffee at 3."</div></div>
     <div class="fc"><h3><b>05</b>Smart lists</h3><p>Say numbers or "first, second" and VoklFlow writes a numbered list.</p><div class="try">"one eggs two milk three bread" becomes a 3-line list.</div></div>
-    <div class="fc"><h3><b>06</b>Voice commands</h3><p>Say "new line" or "new paragraph" for breaks. End with "press enter" to hit Enter after pasting.</p><div class="try">"Sounds good new line thanks press enter"</div></div>
+    <div class="fc"><h3><b>06</b>Voice commands</h3><p>Say "new line" or "new paragraph" for breaks. Enable “Allow press Enter” in Settings to send an Enter keystroke after pasting.</p><div class="try">"Sounds good new line thanks press enter"</div></div>
     <div class="fc"><h3><b>07</b>Command Mode</h3><p>Select text in any app, hold your key and say "Hey VoklFlow" plus an instruction. VoklFlow rewrites the selection. With nothing selected, it writes new text.</p><div class="try">"Hey VoklFlow, make this more formal"</div></div>
     <div class="fc"><h3><b>08</b>Styles</h3><p>Pick how VoklFlow writes: Clean, Email, Chat, AI prompt, Notes, or your own Custom style.</p><div class="try">Open the Style tab and click one.</div></div>
     <div class="fc"><h3><b>09</b>Dictionary</h3><p>Teach VoklFlow names, brands and jargon so they are always spelled right.</p><div class="try">"n eight n" becomes "n8n"</div></div>
     <div class="fc"><h3><b>10</b>Snippets</h3><p>Say a short phrase and VoklFlow pastes the full text, like a link or an intro.</p><div class="try">"my booking link" pastes your whole link.</div></div>
     <div class="fc"><h3><b>11</b>Any language</h3><p>Choose a language or set Auto-detect, and VoklFlow follows what you speak.</p><div class="try">Settings, Language.</div></div>
     <div class="fc"><h3><b>12</b>Pick your mic</h3><p>Choose which microphone VoklFlow listens to, like a headset or a desk mic.</p><div class="try">Settings, Microphone.</div></div>
-    <div class="fc"><h3><b>13</b>Usage bar</h3><p>See how much of your free Groq audio limit you used this hour and today, and when it frees up.</p><div class="try">On the Home screen.</div></div>
+    <div class="fc"><h3><b>13</b>Usage bar</h3><p>See how much of your free Groq audio limit you used this hour and today, and when it frees up.</p><div class="try">In Settings under Usage.</div></div>
   </div>
 </section>
 
@@ -118,7 +123,8 @@
     <label class="f">Microphone<small>Which mic VoklFlow listens to when you hold the key. Plugged one in? Press Refresh microphones below.</small><select id="micSel"><option value="">System default</option></select></label>
     <div>
       <label class="tog"><input type="checkbox" id="hands">Hands-free: double-tap the talk key to lock recording on, tap once to stop</label>
-      <label class="tog"><input type="checkbox" id="autoPaste">Paste into the active app</label>
+      <label class="tog"><input type="checkbox" id="autoPaste">Paste into the original app</label>
+      <label class="tog"><input type="checkbox" id="allowEnter">Allow “press Enter” after dictation (may send messages)</label>
       <label class="tog"><input type="checkbox" id="aiClean">AI clean-up with Groq</label>
       <label class="tog"><input type="checkbox" id="notify">Notify when text is pasted</label>
     </div>
@@ -139,6 +145,7 @@
 </div></main>
 </div>
 
+<script src="voice-mark.js"></script>
 <script src="sidebar.js"></script>
 <script>
 {
@@ -208,11 +215,11 @@ $('#dictAdd').onsubmit=e=>{e.preventDefault();st.dict.unshift({from:$('#dFrom').
 $('#snipAdd').onsubmit=e=>{e.preventDefault();st.snips.unshift({trigger:$('#sTrig').value.trim(),text:$('#sText').value});$('#sTrig').value=$('#sText').value='';save();renderRows()};
 function bindSettings(){const c=st.cfg;
  for(const k of ['engine','groqKey','localCmd','lang','wake'])$('#'+k).value=c[k];
- $('#customTxt').value=c.custom;$('#autoPaste').checked=c.autoPaste;$('#aiClean').checked=c.aiClean;$('#notify').checked=c.notify;$('#hands').checked=c.hands!==false;$('#wakeEx').textContent=c.wake;
+ $('#customTxt').value=c.custom;$('#autoPaste').checked=c.autoPaste;$('#allowEnter').checked=!!c.allowEnter;$('#aiClean').checked=c.aiClean;$('#notify').checked=c.notify;$('#hands').checked=c.hands!==false;$('#wakeEx').textContent=c.wake;
  for(const k of ['engine','groqKey','localCmd','lang','wake'])$('#'+k).onchange=()=>{c[k]=$('#'+k).value.trim();save();$('#wakeEx').textContent=c.wake;status()};
 
  $('#customTxt').onchange=()=>{c.custom=$('#customTxt').value;save()};
- for(const k of ['autoPaste','aiClean','notify'])$('#'+k).onchange=()=>{c[k]=$('#'+k).checked;save()};$('#hands').onchange=()=>{c.hands=$('#hands').checked;save();startWatcher()}
+ for(const k of ['autoPaste','allowEnter','aiClean','notify'])$('#'+k).onchange=()=>{c[k]=$('#'+k).checked;save();status()};$('#hands').onchange=()=>{c.hands=$('#hands').checked;save();startWatcher()}
  $('#micSel').onchange=()=>{c.mic=$('#micSel').value;save();startWatcher()};$('#micRef').onclick=()=>startWatcher();renderMics()}
 
 /* ---------- status / banner ---------- */
@@ -228,6 +235,11 @@ function status(){const c=st.cfg;let ok=false,lbl='';
  if(keyLabel.textContent.startsWith('Hold ')){
    keyLabel.innerHTML='Hold '+c.holdKeys.map(k=>'<kbd>'+esc(keyName(k))+'</kbd>').join(' + ');
  }
+ const needsAccess=isMac()&&!macBound;
+ $('#anywhere').textContent=!ok||!c.autoPaste?'Open Settings':needsAccess?'Grant access':'Floating mic';
+ $('#destinationHint').textContent=!ok?'Set up a speech engine first.':!c.autoPaste?'Turn on automatic paste to type at your cursor.':
+  needsAccess?'Allow Accessibility for the talk key and automatic paste.':
+  'Click a message, note or email. Hold '+c.holdKeys.map(keyName).join(' + ')+', speak and release. Or use the floating mic to start and stop.';
  banner()}
 function banner(){const b=$('#banner'),c=st.cfg;let h='';
  if(!D?.fs&&c.engine!=='builtin'){h=`<div class="banner"><p><b>VoklFlow lives on your desktop.</b> Install it as an app so it can listen from any program and paste where your cursor is. Until then you can try it here with Claude's built-in dictation.</p><button id="bInstall">Install as app</button><button id="bTry" style="background:none;color:inherit">Try it here</button></div>`}
@@ -238,24 +250,57 @@ function banner(){const b=$('#banner'),c=st.cfg;let h='';
  $('#bTry')&&($('#bTry').onclick=()=>{c.engine='builtin';save();bindSettings();status()});
  $('#bPerm')&&($('#bPerm').onclick=grant);
  $('#bSet')&&($('#bSet').onclick=()=>$('[data-v=settings]').click())}
-function toast(m){log(m);setState(phase==='idle'?'Ready to listen':$('#state').textContent);$('#live').textContent=m}
+function toast(m){log(m);
+ if(phase==='idle'&&D&&/unavailable|wrong|too short|heard nothing|failed|could not/i.test(m))
+   D.mini.feedback(/too short|heard nothing/i.test(m)?'Try speaking again':'Check VoklFlow');setState(phase==='idle'?'Ready to listen':$('#state').textContent);$('#live').textContent=m}
 function setState(s){$('#state').textContent=s}
 
 /* ---------- waveform ---------- */
-const cv=$('#wave');let an=null,raf=0;
-function draw(){const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,H);
- const n=Math.max(16,Math.floor(W/7));let data=null;if(an){data=new Uint8Array(an.fftSize);an.getByteTimeDomainData(data)}
- for(let i=0;i<n;i++){let v=.04;if(data){let s=0;const a=Math.floor(i*data.length/n),z=Math.floor((i+1)*data.length/n);for(let j=a;j<z;j++)s=Math.max(s,Math.abs(data[j]-128)/128);v=Math.max(.04,Math.min(1,s*2.4))}
-  else if(phase==='rec'){v=.12+.35*Math.abs(Math.sin(Date.now()/180+i*.6))}else if(phase==='busy'){v=.08+.1*Math.abs(Math.sin(Date.now()/300-i*.3))}
+const cv=$('#wave'), mark=$('voice-mark'), reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let an=null,raf=0,meterTimer;
+const samples=new Float32Array(1024);
+function updateLevel(){
+ if(!an)return;
+ an.getFloatTimeDomainData(samples);
+ let power=0;
+ for(const sample of samples)power+=sample*sample;
+ // Map -55 to -15 dBFS onto the visible range. Only this scalar goes to the panel.
+ const db=10*Math.log10(Math.max(1e-8,power/samples.length));
+ const level=Math.round(100*Math.max(0,Math.min(1,(db+55)/40)))/100;
+ mark.dataset.level=level;
+ D?.mini.level(level);
+}
+function syncMark(){
+ clearInterval(meterTimer);
+ delete mark.dataset.level;
+ mark.dataset.phase=phase;
+ if(phase==='rec')meterTimer=setInterval(updateLevel,40);
+}
+function draw(){
+ const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;
+ if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){
+   cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+ }
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+ const n=Math.max(16,Math.floor(W/7)),now=performance.now()/1000;
+ for(let i=0;i<n;i++){
   const x=(i+.5)*W/n,dist=Math.abs(x-W/2);
   if(dist<68)continue;
   const t=(dist-68)/Math.max(1,W/2-68);
-  if(phase==='idle')v=.04+(.25+.19*Math.sin(t*21)+.08*Math.cos(t*54)+.10*Math.sin(i*4))*(1-t);
+  let v=.04+(.25+.19*Math.sin(t*21)+.08*Math.cos(t*54)+.10*Math.sin(i*4))*(1-t);
+  if(phase==='rec'&&!reduced.matches){
+   const energy=Number(mark.dataset.level??.34);
+   v=.03+(.05+energy*.8)*(.5+.5*Math.sin(t*31-now*10+i*.35))*(1-t);
+  }else if(phase==='busy'&&!reduced.matches)v=.04+.12*(1+Math.cos(now*5-t*10));
   const h=Math.max(3,v*H);
   g.globalAlpha=.85*(1-t)+.08;g.fillStyle='#268aff';
-  g.beginPath();g.roundRect(x-1.7,(H-h)/2,3.4,h,2);g.fill()}
- if(phase!=='idle')raf=requestAnimationFrame(draw)}
-new ResizeObserver(()=>{if(phase==='idle')draw()}).observe(cv);
+  g.beginPath();g.roundRect(x-1.7,(H-h)/2,3.4,h,2);g.fill();
+ }
+ if(phase!=='idle'&&!reduced.matches&&W)raf=requestAnimationFrame(draw);
+}
+function redraw(){cancelAnimationFrame(raf);draw()}
+new ResizeObserver(redraw).observe(cv);
+reduced.addEventListener('change',redraw);
 
 /* ---------- recording (desktop: mic → WAV) ---------- */
 const PS1=`param([string]$Out)
@@ -272,7 +317,7 @@ Write-Output 'recording'
 Write-Output 'saved'
 `;
 const LOG=[];function log(m){LOG.unshift(new Date().toLocaleTimeString()+'  '+String(m).trim());LOG.length=Math.min(LOG.length,40);const d=$('#dbg');if(d)d.textContent=LOG.join('\n')}
-const HOLD_PS=`param([string]$Keys,[string]$Out,[string]$Flag,[string]$Mic,[string]$Lock)
+const HOLD_PS=`param([string]$Keys,[string]$Out,[string]$Mic,[string]$Lock)
 $cs=@'
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Runtime.InteropServices; using System.Threading; using System.Windows.Forms;
 public static class KH {
@@ -288,7 +333,11 @@ public static class KH {
  static Proc proc; static IntPtr hook;
  static HashSet<int> keys=new HashSet<int>(); static HashSet<int> down=new HashSet<int>(); static HashSet<int> swallowed=new HashSet<int>();
  public static volatile bool Active; public static volatile bool Ready; static int last=Environment.TickCount;
- public static int IdleMs(){ return unchecked(Environment.TickCount-last); }
+ public static bool LostRelease(){
+  if(unchecked(Environment.TickCount-last)<2500) return false;
+  foreach(int k in keys) if(IsMod(k) && GetAsyncKeyState(k)>=0) return true;
+  return false;
+ }
  public static void Reset(){ down.Clear(); swallowed.Clear(); Active=false; }
  static bool IsMod(int v){ return (v>=0xA0&&v<=0xA5)||v==0x5B||v==0x5C||(v>=0x10&&v<=0x12); }
  static IntPtr Cb(int n, IntPtr w, IntPtr l){
@@ -316,6 +365,26 @@ public static class KH {
   });
   t.IsBackground=true; t.Start();
  }
+ [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+ [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
+ [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid);
+ [StructLayout(LayoutKind.Sequential)] struct GuiInfo {
+  public int size, flags;
+  public IntPtr active, focus, capture, menu, move, caret;
+  public int left,top,right,bottom;
+ }
+ [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint thread,ref GuiInfo info);
+ static IntPtr Focus(){
+  GuiInfo info=new GuiInfo();
+  info.size=Marshal.SizeOf(typeof(GuiInfo));
+  return GetGUIThreadInfo(0,ref info)?info.focus:IntPtr.Zero;
+ }
+ static IntPtr target, field;
+ static bool Matches(){
+  if(target==IntPtr.Zero || target!=GetForegroundWindow() || (field!=IntPtr.Zero && field!=Focus())) return false;
+  foreach(int k in new int[]{16,17,18,91,92}) if(GetAsyncKeyState(k)<0) return false;
+  return true;
+ }
  public static void PasteFile(string path){
   string text=System.IO.File.ReadAllText(path,System.Text.Encoding.UTF8);
   Exception err=null;
@@ -328,13 +397,37 @@ public static class KH {
   }
   if(err!=null) throw err;
   Thread.Sleep(30);
+  for(int i=0;i<35 && !Matches();i++) Thread.Sleep(35);
+  if(!Matches()) throw new Exception("Destination changed");
   UIntPtr mk=new UIntPtr(0x564F5841u); keybd_event(0x11,0,0,mk); keybd_event(0x56,0,0,mk); keybd_event(0x56,0,2,mk); keybd_event(0x11,0,2,mk);
  }
  public static void ReadStdin(){
   Thread r=new Thread(delegate(){
    string l;
    while((l=Console.In.ReadLine())!=null){
-    if(l=="K:enter"){ try{ UIntPtr mk=new UIntPtr(0x564F5841u); keybd_event(0x0D,0,0,mk); keybd_event(0x0D,0,2,mk); Console.WriteLine("entered"); }catch(Exception){} }
+    if(l=="target"){
+     target=GetForegroundWindow(); field=Focus();
+     uint pid;
+     GetWindowThreadProcessId(target,out pid);
+     if(pid==APP_PID) target=IntPtr.Zero;
+    }
+    if(l=="copy"){
+     string selection="";
+     if(Matches()){
+      Thread t=new Thread(delegate(){
+       try{
+        if(!Matches())return;
+        Clipboard.Clear();
+        SendKeys.SendWait("^c");
+        Thread.Sleep(200);
+        if(Matches())selection=Clipboard.GetText();
+       }catch(Exception){}
+      });
+      t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join();
+     }
+     Console.WriteLine("selection|"+Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(selection)));
+    }
+    if(l=="K:enter" && Matches()){ try{ UIntPtr mk=new UIntPtr(0x564F5841u); keybd_event(0x0D,0,0,mk); keybd_event(0x0D,0,2,mk); Console.WriteLine("entered"); }catch(Exception){} }
     if(l.StartsWith("P:")){
      try{ PasteFile(l.Substring(2)); Console.WriteLine("pasted"); }
      catch(Exception e){ Console.WriteLine("pasteerr "+e.Message.Replace((char)13,' ').Replace((char)10,' ')); }
@@ -350,7 +443,6 @@ try{ [Console]::OutputEncoding=$enc; [Console]::InputEncoding=$enc }catch{}
 Add-Type -ReferencedAssemblies System.Windows.Forms -TypeDefinition $cs
 $sig='[DllImport("winmm.dll",CharSet=CharSet.Unicode)] public static extern int mciSendString(string c, System.Text.StringBuilder r, int l, IntPtr h); [DllImport("winmm.dll")] public static extern int waveInGetNumDevs(); [DllImport("winmm.dll",CharSet=CharSet.Unicode)] public static extern int waveInGetDevCaps(IntPtr id, byte[] caps, int size); [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int k);'
 Add-Type -MemberDefinition $sig -Name W -Namespace M
-function SetFlag($v){ try{ [IO.File]::WriteAllText($Flag,$v) }catch{} }
 function Warm(){ [void][M.W]::mciSendString('open new type waveaudio alias h',$null,0,$z); [void][M.W]::mciSendString('set h time format ms bitspersample 16 channels 1 samplespersec 16000 alignment 2 bytespersec 32000',$null,0,$z); if($id -ge 0){ $rc=[M.W]::mciSendString(('set h input '+$id),$null,0,$z); if($rc -ne 0){ Write-Output ('warn microphone select failed, code '+$rc) } } }
 function MicName([int]$i){ $b=New-Object byte[] 80; [void][M.W]::waveInGetDevCaps([IntPtr]$i,$b,80); ([Text.Encoding]::Unicode.GetString($b,8,64)).Split([char]0)[0] }
 [int[]]$ks=$Keys.Split(',') | ForEach-Object { [int]$_ }
@@ -363,16 +455,16 @@ $id=-1;$nd=[M.W]::waveInGetNumDevs()
 for($i=0;$i -lt $nd;$i++){ $nm=MicName $i; Write-Output ('mic|'+$i+'|'+$nm); if($Mic -ne 'default' -and $nm -eq $Mic){ $id=$i } }
 if($Mic -ne 'default' -and $id -lt 0){ Write-Output 'warn selected microphone not found, using default' }
 $z=[IntPtr]::Zero;$on=$false;$locked=$false;$stopNext=$false;$prevA=$false;$t0=0;$lastTap=-100000
-function Fin(){ [void][M.W]::mciSendString('stop h',$null,0,$z); SetFlag 'busy'; [void][M.W]::mciSendString(('save h "'+$Out+'"'),$null,0,$z); [void][M.W]::mciSendString('close h',$null,0,$z); Write-Output 'SAVED'; Warm; $script:on=$false; $script:locked=$false; $script:stopNext=$false }
+function Fin(){ [void][M.W]::mciSendString('stop h',$null,0,$z); [void][M.W]::mciSendString(('save h "'+$Out+'"'),$null,0,$z); [void][M.W]::mciSendString('close h',$null,0,$z); Write-Output 'SAVED'; Warm; $script:on=$false; $script:locked=$false; $script:stopNext=$false }
 Warm
 Write-Output 'ready'
 while($true){
  if($hook){ $a=[KH]::Active } else { $a=$true; foreach($k in $ks){ if(([M.W]::GetAsyncKeyState($k) -band 0x8000) -eq 0){ $a=$false; break } } }
- if($a -and $on -and -not $locked -and $hook -and [KH]::IdleMs() -gt 2500){ [KH]::Reset(); $a=$false }
+ if($a -and $on -and -not $locked -and $hook -and [KH]::LostRelease()){ [KH]::Reset(); $a=$false }
  $now=[Environment]::TickCount
  if($a -and -not $prevA){
   if($locked){ $stopNext=$true }
-  else { $on=$true; [void][M.W]::mciSendString('record h',$null,0,$z); SetFlag 'rec'; Write-Output 'DOWN'; $t0=$now }
+  else { $on=$true; [void][M.W]::mciSendString('record h',$null,0,$z); Write-Output 'DOWN'; $t0=$now }
  } elseif(-not $a -and $prevA){
   if($locked){ if($stopNext){ Fin } }
   elseif($on){
@@ -386,89 +478,6 @@ while($true){
  Start-Sleep -Milliseconds 3
 }
 `;
-const PASTE_PS=`param([string]$F)
-Set-Clipboard -Value ([IO.File]::ReadAllText($F,[Text.Encoding]::UTF8))
-Add-Type -AssemblyName System.Windows.Forms
-Start-Sleep -Milliseconds 150
-[System.Windows.Forms.SendKeys]::SendWait('^v')
-`;
-const OVERLAY_PS=`param([string]$Flag)
-$cs=@'
-using System; using System.Collections.Generic; using System.Drawing; using System.Drawing.Drawing2D; using System.Runtime.InteropServices; using System.Windows.Forms;
-public class Pill : Form {
- public Pill(){ FormBorderStyle=FormBorderStyle.None; ShowInTaskbar=false; TopMost=true; StartPosition=FormStartPosition.Manual; BackColor=Color.FromArgb(17,17,16); Width=152; Height=42; SetStyle(ControlStyles.OptimizedDoubleBuffer|ControlStyles.AllPaintingInWmPaint|ControlStyles.UserPaint,true); }
- protected override bool ShowWithoutActivation { get { return true; } }
- protected override CreateParams CreateParams { get { CreateParams cp=base.CreateParams; cp.ExStyle|=0x08000000|0x80|0x20; return cp; } }
- public void Round(){ GraphicsPath p=new GraphicsPath(); int r=Height; p.AddArc(0,0,r,r,90,180); p.AddArc(Width-r,0,r,r,270,180); p.CloseFigure(); Region=new Region(p); }
-}
-[ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumeratorComObject {}
-[ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-interface IMMDeviceEnumerator { [PreserveSig] int EnumAudioEndpoints(int flow, int mask, out IMMDeviceCollection devs); [PreserveSig] int GetDefaultAudioEndpoint(int flow, int role, out IMMDevice dev); }
-[ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-interface IMMDeviceCollection { [PreserveSig] int GetCount(out uint n); [PreserveSig] int Item(uint i, out IMMDevice dev); }
-[ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-interface IMMDevice { [PreserveSig] int Activate(ref Guid iid, int ctx, IntPtr p, [MarshalAs(UnmanagedType.IUnknown)] out object o); }
-[ComImport, Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-interface IAudioMeterInformation { [PreserveSig] int GetPeakValue(out float peak); [PreserveSig] int GetMeteringChannelCount(out uint n); }
-public static class Meter {
- static List<IAudioMeterInformation> ms=null;
- public static void Reset(){ ms=null; }
- public static float Peak(){ try{
-  if(ms==null){
-   ms=new List<IAudioMeterInformation>();
-   IMMDeviceEnumerator e=(IMMDeviceEnumerator)new MMDeviceEnumeratorComObject();
-   IMMDeviceCollection c; e.EnumAudioEndpoints(1,1,out c); uint n; c.GetCount(out n);
-   Guid iid=new Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064");
-   for(uint i=0;i<n;i++){ IMMDevice d; c.Item(i,out d); object o; if(d.Activate(ref iid,23,IntPtr.Zero,out o)==0) ms.Add((IAudioMeterInformation)o); }
-  }
-  float best=0; foreach(IAudioMeterInformation m in ms){ float p; if(m.GetPeakValue(out p)==0 && p>best) best=p; }
-  return best; }catch(Exception){ ms=null; return -1f; } }
-}
-'@
-Add-Type -ReferencedAssemblies System.Windows.Forms,System.Drawing -TypeDefinition $cs
-[System.Windows.Forms.Application]::EnableVisualStyles()
-$f=New-Object Pill
-$wa=[System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-$f.Location=New-Object System.Drawing.Point(($wa.Left+[int](($wa.Width-$f.Width)/2)),($wa.Bottom-$f.Height-28))
-$f.Round()
-$n=9;$script:lv=New-Object 'float[]' $n;$script:t=0;$script:mode='idle'
-$f.Add_Paint({ param($s,$e)
- $g=$e.Graphics;$g.SmoothingMode='AntiAlias'
- $yb=New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(28,134,255))
- $g.FillEllipse($yb,12,8,26,26)
- $dp=New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(17,17,16),2.6);$dp.StartCap='Round';$dp.EndCap='Round'
- $hs=@(4,8,11,7,3)
- for($i=0;$i -lt 5;$i++){ $x=18+$i*3.5;$g.DrawLine($dp,$x,21-$hs[$i],$x,21+$hs[$i]) }
- $yb.Dispose();$dp.Dispose()
- $col=if($script:mode -eq 'rec'){[System.Drawing.Color]::FromArgb(28,134,255)}else{[System.Drawing.Color]::FromArgb(150,150,145)}
- $pen=New-Object System.Drawing.Pen($col,5);$pen.StartCap='Round';$pen.EndCap='Round'
- for($i=0;$i -lt $n;$i++){ $h=2+$script:lv[$i]*22;$x=58+$i*10;$g.DrawLine($pen,$x,21-$h,$x,21+$h) }
- $pen.Dispose() })
-$tm=New-Object System.Windows.Forms.Timer;$tm.Interval=33
-$tm.Add_Tick({
- $st='';try{ if([IO.File]::Exists($Flag)){ $st=([IO.File]::ReadAllText($Flag)).Trim() } }catch{}
- if($st -eq 'rec'){
-  if($st -eq 'rec' -and $script:mode -ne 'rec'){ [Meter]::Reset() }
-  $script:mode=$st;$script:t++
-  if($st -eq 'rec'){ $p=[Meter]::Peak(); if($p -lt 0){ $p=0.05+0.12*[math]::Abs([math]::Sin($script:t*0.35)) }; $v=[math]::Min(1.0,[math]::Sqrt($p)*1.5) }
-  else { $v=0.12+0.1*[math]::Sin($script:t*0.3) }
-  for($i=0;$i -lt $n-1;$i++){ $script:lv[$i]=$script:lv[$i+1] }
-  $script:lv[$n-1]=[float]$v
-  if(-not $f.Visible){ $f.Opacity=0; $f.Show() }
-  if($f.Opacity -lt 1){ $f.Opacity=[math]::Min(1.0,$f.Opacity+0.34) }
-  $f.Invalidate()
- } else { if($f.Visible){ $f.Hide(); for($i=0;$i -lt $n;$i++){ $script:lv[$i]=0 } }; $script:mode='idle' }
-})
-$tm.Start()
-[System.Windows.Forms.Application]::Run()
-`;
-let overlay=null;
-function flag(v){if(full&&dir&&isWin())D.fs.writeFile(dir+'/state.flag',v,'utf8').catch(()=>{})}
-async function startOverlay(){if(!full||!isWin())return;try{if(overlay){const o=overlay;overlay=null;await o.kill()}}catch{}
- try{await D.fs.writeFile(dir+'/overlay.ps1',OVERLAY_PS,'utf8');await D.fs.writeFile(dir+'/state.flag','idle','utf8');
-  const p=D.childProcess.spawn('powershell',['-NoProfile','-STA','-ExecutionPolicy','Bypass','-File',wp(dir+'/overlay.ps1'),'-Flag',wp(dir+'/state.flag')]);overlay=p;
-  p.stderr.on('data',c=>log('overlay: '+c));p.on('error',e=>log('overlay error: '+e.message));p.on('exit',c=>{if(overlay===p){overlay=null;log('overlay stopped (code '+c+')')}})}
- catch(e){log('overlay failed: '+e.message)}}
 const VK={ControlLeft:0xA2,ControlRight:0xA3,AltLeft:0xA4,AltRight:0xA5,ShiftLeft:0xA0,ShiftRight:0xA1,MetaLeft:0x5B,MetaRight:0x5C,Space:0x20,CapsLock:0x14,Tab:9,Enter:13,NumpadEnter:13,Backspace:8,Delete:0x2E,Insert:0x2D,Home:0x24,End:0x23,PageUp:0x21,PageDown:0x22,ArrowLeft:0x25,ArrowUp:0x26,ArrowRight:0x27,ArrowDown:0x28,ScrollLock:0x91,Pause:0x13,NumLock:0x90,ContextMenu:0x5D,Semicolon:0xBA,Equal:0xBB,Comma:0xBC,Minus:0xBD,Period:0xBE,Slash:0xBF,Backquote:0xC0,BracketLeft:0xDB,Backslash:0xDC,BracketRight:0xDD,Quote:0xDE,NumpadMultiply:0x6A,NumpadAdd:0x6B,NumpadSubtract:0x6D,NumpadDecimal:0x6E,NumpadDivide:0x6F};
 function vkOf(c){if(VK[c])return VK[c];let m;if(m=/^F(\d+)$/.exec(c))return 0x6F+ +m[1];if(m=/^Key([A-Z])$/.exec(c))return m[1].charCodeAt(0);if(m=/^Digit(\d)$/.exec(c))return 0x30+ +m[1];if(m=/^Numpad(\d)$/.exec(c))return 0x60+ +m[1];return 0}
 const KN={BracketLeft:'[',BracketRight:']',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',Minus:'-',Equal:'=',Backquote:'`'};
@@ -535,18 +544,24 @@ function resetMac(){
 let watcher=null,holdSkip=false,wReady=false,wErr='';
 async function startWatcher(){if(full&&isMac())return macWatch();if(!full||!isWin())return;try{if(watcher)await watcher.kill()}catch{}watcher=null;
  const vks=st.cfg.holdKeys.map(vkOf).filter(Boolean);if(!vks.length)return;
- try{await D.fs.writeFile(dir+'/hold.ps1',HOLD_PS,'utf8')}catch(e){return log('cannot write hold.ps1: '+e.message)}
- const out=wp(dir+'/hold.wav'),p=D.childProcess.spawn('powershell',['-NoProfile','-ExecutionPolicy','Bypass','-File',wp(dir+'/hold.ps1'),'-Keys',vks.join(','),'-Out',out,'-Flag',wp(dir+'/state.flag'),'-Mic',st.cfg.mic||'default','-Lock',st.cfg.hands===false?'0':'1']);watcher=p;micsTmp=[];wReady=false;wErr='';let buf='';
- p.stdout.on('data',c=>{buf+=c;let i;while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);onHold(l,out)}});
+ try{await D.fs.writeFile(dir+'/hold.ps1',HOLD_PS.replace('APP_PID',String(D.pid)),'utf8')}catch(e){return log('cannot write hold.ps1: '+e.message)}
+ const out=wp(dir+'/hold.wav'),p=D.childProcess.spawn('powershell',['-NoProfile','-ExecutionPolicy','Bypass','-File',wp(dir+'/hold.ps1'),'-Keys',vks.join(','),'-Out',out,'-Mic',st.cfg.mic||'default','-Lock',st.cfg.hands===false?'0':'1']);watcher=p;micsTmp=[];wReady=false;wErr='';let buf='';
+ p.stdout.on('data',c=>{if(watcher!==p)return;buf+=c;let i;while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);onHold(l,out)}});
  p.stderr.on('data',c=>{wErr+=c;log('watcher: '+c)});p.on('error',e=>log('watcher error: '+e.message));p.on('exit',c=>{if(watcher===p){watcher=null;wReady=false;log('key watcher stopped (code '+c+')');toast('The key listener stopped. '+String(wErr).slice(0,220));status()}});
  log('starting key watcher for '+st.cfg.holdKeys.join('+'))}
 let micsTmp=[],mics=[],pendingPaste=null;
 function renderMics(){const sel=$('#micSel');if(!sel)return;const cur=st.cfg.mic||'';let h='<option value="">System default</option>'+mics.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');if(cur&&!mics.includes(cur))h+=`<option value="${esc(cur)}">${esc(cur)} (not connected)</option>`;sel.innerHTML=h;sel.value=cur}
-function onHold(l,out){if(l.startsWith('mic|')){micsTmp.push(l.split('|').slice(2).join('|'));return}
+let pendingSelection;
+function onHold(l,out){
+ if(l.startsWith('selection|')){
+   pendingSelection?.(l.slice(10));
+   return;
+ }
+ if(l.startsWith('mic|')){micsTmp.push(l.split('|').slice(2).join('|'));return}
  if(l==='ready'){mics=micsTmp;renderMics();wReady=true;status();log('key watcher ready, '+mics.length+' microphones');return}
  if(l==='pasted'||l.startsWith('pasteerr')){if(pendingPaste){pendingPaste(l);pendingPaste=null}return}
  if(l.startsWith('warn')){log(l);return}if(l==='hookfail'){log('keyboard hook failed: the key will still type');return}
- if(l==='DOWN'){log('key down');if(phase==='idle'){holdSkip=false;phase='rec';t0=performance.now();ui()}else holdSkip=true;return}
+ if(l==='DOWN'){log('key down');if(phase==='idle'&&engineOk){captureTarget(false);holdSkip=false;phase='rec';t0=performance.now();ui()}else holdSkip=true;return}
  if(l==='SAVED'){log('key released');if(holdSkip||phase!=='rec'){holdSkip=false;return}holdProcess(out)}}
 async function holdProcess(out){phase='busy';ui();const t1=performance.now();
  try{const sz=(await D.fs.stat(out)).size,secs=Math.max(0,(sz-44)/32000);log('recorded '+secs.toFixed(1)+'s');
@@ -590,11 +605,19 @@ async function transcribe(wav){const c=st.cfg;let f=wav.path;if(!f){f=dir+'/rec.
 
 /* ---------- start / stop ---------- */
 async function toggle(fromClick){if(phase==='busy')return;if(phase==='rec')return stop();return start(fromClick)}
+let manualRecording=false, captured, targetWatcher;
+function captureTarget(manual){
+ manualRecording=manual;
+ targetWatcher=watcher;
+ if(isMac())captured=D.mac.capture().catch(()=>false);
+ else if(isWin()&&wReady&&watcher)captured=watcher.stdin.write('target\n').catch(()=>false);
+ else captured=Promise.resolve(false);
+}
 async function start(fromClick){const c=st.cfg;
  if(c.engine==='builtin'){if(!dict){toast('Built-in dictation only works inside Claude. Pick another engine in Settings.');return}
   finals='';liveTxt='';const p=dict.start();phase='rec';ui();p.catch(e=>{phase='idle';ui();toast(e?.code==='not_granted'||/not_granted/.test(e)?'Microphone access was declined.':'Could not start dictation.')});return}
  if(!engineOk){$('[data-v=settings]').click();toast('Finish engine setup first.');return}
- try{phase='rec';t0=performance.now();ui();rec=micStart();await rec}catch(e){phase='idle';ui();toast('Microphone unavailable: '+e.message)}}
+ try{captureTarget(!!fromClick);phase='rec';t0=performance.now();ui();rec=micStart();await rec}catch(e){phase='idle';ui();toast('Microphone unavailable: '+e.message)}}
 async function stop(){resetMac();const c=st.cfg;phase='busy';ui();
  try{let raw='',secs=0;
   if(c.engine==='builtin'){secs=(performance.now()-t0)/1000;await dict.stop();raw=(finals+' '+liveTxt).trim()}
@@ -618,14 +641,23 @@ async function groqChat(prompt,big){const c=st.cfg,model=big?'openai/gpt-oss-120
  return t.trim()}
 async function ai(prompt,big){try{const t=await groqChat(prompt,big);if(t)return t}catch(e){log('fast cleanup failed: '+e.message)}
  if(!sample)return null;try{const r=await sample(prompt,{modelTier:'quick'});return r.text.trim()}catch(e){if(e?.code==='not_granted')sample=null;console.warn(e);return null}}
-async function grabSelection(){if(isMac())return D.mac.action('copy');if(!full)return '';try{let cmd;
- if(isWin())cmd=`powershell -NoProfile -STA -Command "Set-Clipboard -Value ' ';Add-Type -AssemblyName System.Windows.Forms;[System.Windows.Forms.SendKeys]::SendWait('^c');Start-Sleep -Milliseconds 180;Get-Clipboard -Raw"`;
- else cmd=`xdotool key ctrl+c; sleep 0.2; xclip -o -selection clipboard`;
- const r=await D.childProcess.exec(cmd,{timeout:8000});return r.stdout.trim()}catch{return ''}}
+async function grabSelection(){
+ if(!full||!(await captured))return '';
+ if(isMac())return (await D.mac.action('copy'))||'';
+ if(!watcher||watcher!==targetWatcher)return '';
+ const result=new Promise(resolve=>{
+   const timer=setTimeout(()=>resolve(''),2000);
+   pendingSelection=value=>{clearTimeout(timer);resolve(value)};
+ });
+ try{
+   await watcher.stdin.write('copy\n');
+   return new TextDecoder().decode(Uint8Array.from(atob(await result),c=>c.charCodeAt(0)));
+ }finally{pendingSelection=null}
+}
 const SMART='Also: if the speaker corrects themselves ("actually", "I mean", "no wait", "scratch that"), keep only the corrected version. If they list things with number or sequence words ("one … two …", "first … second …"), format them as a numbered list with one item per line. Keep the tokens [[NL]] and [[NP]] exactly as written.';
 const NEEDAI=/\b(actually|i mean|no wait|scratch that|rather)\b|\b(one|first)\b.*\b(two|second)\b/i;
 function voiceCmds(s){let enter=false;
- s=s.replace(/[\s,.]*\b(press|hit)\s+enter\b[\s.!]*$/i,()=>{enter=true;return ''});
+ if(st.cfg.allowEnter)s=s.replace(/[\s,.]*\b(press|hit)\s+enter\b[\s.!]*$/i,()=>{enter=true;return ''});
  s=s.replace(/[\s,.]*\bnew\s+paragraph\b[\s,.]*/gi,' [[NP]] ').replace(/[\s,.]*\b(new\s+line|next\s+line)\b[\s,.]*/gi,' [[NL]] ');
  return {s:s.trim(),enter}}
 function fixTokens(s){return s.replace(/\s*\[\[NP\]\]\s*/g,'\n\n').replace(/\s*\[\[NL\]\]\s*/g,'\n').replace(/(\n)([a-z])/g,(m,a,b)=>a+b.toUpperCase()).trim()}
@@ -640,27 +672,63 @@ async function finish(raw,secs,t1){const c=st.cfg;let out;const tf=performance.n
    out=await ai(`${instr}\nSpell these terms exactly: ${terms||'(none)'}.\nKeep any URLs or snippet text exactly as written. ${SMART}\nReturn ONLY the final text with no preamble, quotes or explanation.\nDictated text:\n"""${s}"""`,c.mode==='email'||c.mode==='custom');
    if(out==null)out=basic(s);out=applyDict(out)}out=fixTokens(out)+trail}
  const h={t:Date.now(),raw,out,words:words(out),rw:words(raw),secs,mode:c.mode};st.hist.unshift(h);st.hist=st.hist.slice(0,500);if(c.engine==='groq'){(st.use=st.use||[]).push({t:h.t,secs});st.use.sort((a,b)=>a.t-b.t)}save();renderRecent();
- if(c.autoPaste&&full){setState('Pasting…');const tp=performance.now();const ok=await paste(out);if(!ok){phase='idle';ui();return}if(ok&&enter&&isMac()){await new Promise(r=>setTimeout(r,100));await D.mac.action('enter')}if(ok&&enter&&watcher){try{await watcher.stdin.write('K:enter\n')}catch{}}log('cleanup '+Math.round(tp-tf)+' ms, paste '+Math.round(performance.now()-tp)+' ms'+(t1?', total '+Math.round(performance.now()-t1)+' ms':''));if(c.notify&&ok)D.notification?.show({body:'Pasted '+h.words+' words'}).catch(()=>{})}
- phase='idle';ui();$('#live').textContent=out}
-async function paste(text){if(isMac()){try{return await D.mac.action('paste',text)}catch(e){toast('Text copied. Use Command + V and enable Accessibility in Settings.');return false}}if(isWin()){try{const f=dir+'/out.txt';await D.fs.writeFile(f,text,'utf8');
- if(watcher){const res=new Promise(r=>{pendingPaste=r;setTimeout(()=>r('timeout'),4000)});await watcher.stdin.write('P:'+wp(f)+'\n');const l=await res;pendingPaste=null;if(l==='pasted'){log('pasted '+text.length+' chars');return true}log('fast paste failed ('+l+'), using fallback')}
- await D.fs.writeFile(dir+'/paste.ps1',PASTE_PS,'utf8');
- const r=await D.childProcess.exec(`powershell -NoProfile -STA -ExecutionPolicy Bypass -File "${wp(dir+'/paste.ps1')}" -F "${wp(f)}"`,{timeout:15000});
- if(r.code!==0)throw new Error((r.stderr||'exit '+r.code).slice(0,200));log('pasted '+text.length+' chars');return true}
- catch(e){toast('Paste failed: '+String(e.message||e).slice(0,160));return false}}return pasteOld(text)}
-async function pasteOld(text){try{const f=dir+'/out.txt';await D.fs.writeFile(f,text,'utf8');let cmd;
- if(isWin())cmd=`powershell -NoProfile -STA -Command "Set-Clipboard -Value ([IO.File]::ReadAllText('${wp(f).replace(/'/g,"''")}'));Add-Type -AssemblyName System.Windows.Forms;Start-Sleep -Milliseconds 80;[System.Windows.Forms.SendKeys]::SendWait('^v')"`;
- else cmd=`xclip -selection clipboard < "${f}" && xdotool key ctrl+v`;
- const r=await D.childProcess.exec(cmd,{timeout:10000});if(r.code!==0)throw new Error(r.stderr||'paste failed');return true}
- catch(e){toast('Copied to history, but paste failed: '+(e.message||e).slice(0,140));return false}}
+ let delivered=false;
+ if(c.autoPaste&&full){
+   setState('Pasting…');
+   delivered=await paste(out);
+   if(delivered&&enter&&c.allowEnter){
+     await new Promise(r=>setTimeout(r,120));
+     if(isMac())await D.mac.action('enter');
+     else if(watcher===targetWatcher)await watcher.stdin.write('K:enter\n');
+   }
+   if(delivered&&c.notify)D.notification.show({body:'Paste requested for '+h.words+' words'}).catch(()=>{});
+ }
+ phase='idle';ui();
+ if(c.autoPaste&&!delivered){
+   const hint='Copied · '+(isMac()?'⌘V':'Ctrl+V')+' to paste';
+   $('#live').textContent=hint;
+   D.mini.feedback(hint);
+ }else{
+   $('#live').textContent=out;
+   if(!delivered)D.mini.feedback('Saved in History');
+ }
+}
+async function paste(text){
+ try{
+   if(text&&await captured){
+     if(isMac()&&await D.mac.action('paste',text))return true;
+     if(isWin()&&watcher&&watcher===targetWatcher){
+       const file=dir+'/out.txt';
+       await D.fs.writeFile(file,text,'utf8');
+       const reply=new Promise(resolve=>{
+         const timer=setTimeout(()=>resolve('timeout'),4000);
+         pendingPaste=value=>{clearTimeout(timer);resolve(value)};
+       });
+       await watcher.stdin.write('P:'+wp(file)+'\n');
+       if(await reply==='pasted')return true;
+     }
+   }
+ }catch(e){log('Paste unavailable: '+e.message)}
+ finally{pendingPaste=null}
+ await D.copy(text);
+ return false;
+}
 function ui(){if(phase==='idle')resetMac();const t=$('#talk');t.classList.toggle('rec',phase==='rec');t.classList.toggle('busy',phase==='busy');t.setAttribute('aria-label',phase==='rec'?'Stop dictation':'Start dictation');
- setState(phase==='rec'?'Listening…':phase==='busy'?'Working…':'Ready to listen');if(phase==='rec')$('#live').textContent=st.cfg.engine==='builtin'?'…':'Keep holding while you talk. Let go to paste.';
- cancelAnimationFrame(raf);draw();setTray();flag(phase==='rec'?'rec':phase==='busy'?'busy':'idle')}
-$('#talk').onclick=()=>toggle(true);
+ setState(phase==='rec'?'Listening…':phase==='busy'?'Working…':'Ready to listen');if(phase==='rec')$('#live').textContent=manualRecording?'Click the microphone again to finish.':'Keep holding while you talk. Let go to paste.';
+ syncMark();redraw();setTray()}
+$('#talk').onclick=()=>{if(phase!=='rec'||manualRecording)toggle(true)};
+$('#anywhere').onclick=async()=>{
+ if(!engineOk||!st.cfg.autoPaste)return $('[data-v=settings]').click();
+ if(isMac()&&!macBound){
+   await grant();
+   if(!macBound)return D.mac.manage();
+ }
+ D.mini.open();
+};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&phase==='rec'&&rec){rec.then(r=>r.stop()).catch(()=>{});rec=null;phase='idle';ui();toast('Cancelled.')}});
 
 /* ---------- desktop wiring ---------- */
-async function setTray(){if(isMac())D.mac.phase(phase)}
+function setTray(){D?.mini.phase(phase,manualRecording)}
 async function perms(){if(!D?.permissions){$('#perms').innerHTML='<span>Desktop app not installed</span>';return}
  const p=await D.permissions.state().catch(()=>({}));full=p['full-access']==='granted';
  $('#perms').innerHTML=['full-access'].map(k=>`<span>${esc(k.replace('-',' '))}: ${esc(p[k]||'?')}</span>`).join('')}
@@ -669,20 +737,31 @@ async function boot2(){try{plat=await D.os.platform()}catch{}await perms();
  if(isMac()){
    st.cfg.localCmd='/opt/homebrew/bin/whisper-cli -m "$HOME/whisper/ggml-base.en.bin" -f "{file}" -nt -np';
    D.mac.onKey(macKey);
-   window.addEventListener('focus',()=>{if(!macBound&&!macBinding)macWatch();else macStatus()});
+   window.addEventListener('focus',()=>{if(!macBinding&&phase==='idle')macWatch();else macStatus()});
    navigator.mediaDevices.addEventListener('devicechange',refreshMacMics);
  }
  if(!full&&D?.permissions){try{await D.permissions.request(['full-access']);await perms()}catch(e){log('permission prompt: '+e.message)}}if(full){try{home=(await D.os.homedir()).replace(/\\/g,'/');dir=home+'/.voklflow';await D.fs.mkdir(dir,{recursive:true,mode:448});$('#dirLbl').textContent='Data folder: '+dir;await load();bindSettings();renderChips();renderRows();renderRecent()}catch(e){console.error(e)}}
- await startWatcher();startOverlay();showKey();setTray();status()}
+ await startWatcher();showKey();setTray();status()}
 $('#permBtn').onclick=()=>D?.permissions?grant():toast('Install the desktop app first.');
 $('#manageBtn').onclick=()=>isMac()?D.mac.manage():D?.permissions?D.permissions.manage().then(boot2).catch(e=>toast(e.message)):toast('Install the desktop app first.');
 $('#openDir').onclick=()=>full?D.shell.openPath(dir).catch(e=>toast(e.message)):toast('Needs desktop access.');
-$('#testPaste').onclick=()=>{if(!full)return toast('Needs desktop access.');toast('Click into another app — pasting in 3 seconds…');setTimeout(()=>paste('Hello from VoklFlow 👋'),3000)};
+$('#testPaste').onclick=()=>{if(!full)return toast('Needs desktop access.');toast('Click into another app — pasting in 3 seconds…');setTimeout(async()=>{
+ if(phase!=='idle')return;
+ captureTarget(false);
+ phase='busy';ui();
+ const ok=await paste('Hello from VoklFlow 👋');
+ phase='idle';ui();
+ D.mini.feedback(ok?'Test paste sent':'Copied · paste manually');
+},3000)};
 
 (async()=>{await load();bindSettings();showKey();renderChips();renderRows();renderRecent();draw();status();
  const cl=window.voklflow;if(!cl?.use)return;
  const [d,s,dc]=await Promise.all([cl.use('desktop').catch(()=>null),cl.use('sample').catch(()=>null),cl.use('dictation').catch(()=>null)]);
  D=d;sample=s;dict=dc;
+ D?.mini.onRecord(()=>{
+   if(!engineOk){D.window.show();$('[data-v=settings]').click();return}
+   if(phase==='idle'||manualRecording)toggle(true);
+ });
  if(dict){dict.onPartial(({text})=>{liveTxt=text;$('#live').textContent=(finals+' '+text).trim()});dict.onFinal(({text})=>{finals=(finals+' '+text).trim();liveTxt='';$('#live').textContent=finals});
   dict.onState(({state})=>{if(state==='listening'){t0=performance.now()}else if(state==='idle'&&phase==='rec'&&st.cfg.engine==='builtin')stop()})}
  if(D?.fs){D.window.setOptions({width:1040,height:720,minWidth:380,minHeight:560}).catch(()=>{});

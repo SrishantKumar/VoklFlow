@@ -47,6 +47,7 @@ app.whenReady().then(() => {
   tray = new Tray(mac ? icon.resize({width:18,height:18}) : icon);
   tray.setToolTip('VoklFlow — hold your talk key to dictate');
   tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Floating microphone', click: pinMini },
     { label: 'Open VoklFlow', click: show },
     { label: 'A product by Sochworks Studios', click: studio },
     { label: 'Quit', click: () => { quitting = true; app.quit(); } }
@@ -107,9 +108,13 @@ if (mac) {
   ipcMain.handle('mac.watch', (_, codes) => keys.watch(codes, down => {
     if (!win.isDestroyed()) win.webContents.send('talk-key',down);
   }));
+  ipcMain.handle('mac.capture', () => keys.destination(true));
   ipcMain.handle('mac.action', async (_, action, text) => {
-    if (action === 'paste') clipboard.writeText(text);
     if (!trusted()) throw Error('Allow VoklFlow in System Settings → Privacy & Security → Accessibility.');
+    // Let the user release both halves of a chord before posting Cmd+V.
+    for(let retry=0; retry<35 && keys.modifiers(); retry++)
+      await new Promise(resolve=>setTimeout(resolve,35));
+    if(keys.modifiers() || !keys.destination(false)) return false;
     if (action === 'copy') {
       const previous = clipboard.readText();
       clipboard.clear();
@@ -119,13 +124,78 @@ if (mac) {
       clipboard.writeText(previous);
       return selected;
     }
-    if (action === 'paste') keys.press(9);
+    if (action === 'paste') {
+      clipboard.writeText(text);
+      keys.press(9);
+    }
     if (action === 'enter') keys.press(36);
     return true;
-  });
-  ipcMain.on('mac.phase', (_, phase) => {
-    tray.setTitle(phase==='rec'?'● Listening':phase==='busy'?'Working…':'');
   });
   app.on('before-quit', () => keys.watch([]));
   app.on('activate', show);
 }
+
+// This window must never take keyboard focus from the user's editor.
+const {screen} = require('electron');
+let mini, pinned=false, miniTimer, state='idle', manual=false;
+function renderMini(label) {
+  if (!mini || mini.isDestroyed()) return;
+  mini.webContents.send('mini.state', state, label ||
+    (state==='rec' ? 'Listening…' : state==='busy'?'Transcribing…':'Dictate'),
+    state==='busy' || (state==='rec' && !manual));
+}
+function showMini() {
+  if (!mini) {
+    mini = new BrowserWindow({
+      width:202,height:56,frame:false,transparent:true,focusable:false,show:false,
+      alwaysOnTop:true,skipTaskbar:true,resizable:false,hasShadow:false,
+      ...(mac ? {type:'panel'} : {}),
+      webPreferences:{preload:path.join(__dirname,'floating.js'),sandbox:true,contextIsolation:true}
+    });
+    mini.setAlwaysOnTop(true,'floating');
+    if (mac) mini.setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true,skipTransformProcessType:true});
+    mini.webContents.on('did-finish-load',()=>renderMini());
+    mini.on('closed',()=>{mini=null;pinned=false});
+    mini.loadFile(path.join(__dirname,'floating.html'));
+  }
+  if (!mini.isVisible()) {
+    const {workArea:r}=screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+    mini.setPosition(Math.round(r.x+(r.width-202)/2),r.y+r.height-78);
+    mini.showInactive();
+  }
+  renderMini();
+}
+function pinMini() {
+  if (state!=='idle') return;
+  pinned=true;
+  win.hide();
+  showMini();
+}
+ipcMain.on('mini.open',pinMini);
+ipcMain.on('mini.toggle',()=>{
+  if (state==='idle' || (manual && state==='rec')) win.webContents.send('mini.record');
+});
+ipcMain.on('mini.close',()=>{
+  if (state==='idle') { pinned=false; mini?.hide(); }
+});
+ipcMain.on('mini.level',(event,level)=>{
+  if (state==='rec' && event.sender===win.webContents && mini?.isVisible())
+    mini.webContents.send('mini.level',level);
+});
+ipcMain.on('mini.phase',(_,phase,clickMode)=>{
+  clearTimeout(miniTimer);
+  state=phase;
+  manual=clickMode;
+  if (mac) tray.setTitle(phase==='rec'?'● Listening':phase==='busy'?'Working…':'');
+  if (pinned || (phase!=='idle' && !win.isFocused())) showMini();
+  else if (phase==='idle') mini?.hide();
+  renderMini();
+});
+ipcMain.on('mini.feedback',(_,message)=>{
+  if (win.isFocused() && !pinned) return;
+  clearTimeout(miniTimer);
+  showMini();
+  renderMini(message);
+  miniTimer=setTimeout(()=>{if(pinned)renderMini();else mini?.hide()},3500);
+});
+ipcMain.handle('copy.transcript',(_,text)=>clipboard.writeText(text));

@@ -14,16 +14,26 @@ function mk(id) {
 }
 const noop = async () => true;
 const desktop = {
+  pid: process.ppid,
   studio: () => inv('studio'),
   notification: { show: options => inv('notify',options) },
+  mini: {
+    open: () => ipc.send('mini.open'),
+    onRecord: callback => ipc.on('mini.record',callback),
+    level: value => ipc.send('mini.level',value),
+    phase: (state,manual) => ipc.send('mini.phase',state,manual),
+    feedback: message => ipc.send('mini.feedback',message)
+  },
+  copy: text => inv('copy.transcript',text),
   mac: {
+    capture: () => inv('mac.capture'),
     status: () => inv('mac.status'),
     grant: () => inv('mac.grant'),
     manage: () => inv('mac.manage'),
     watch: codes => inv('mac.watch',codes),
     onKey: callback => ipc.on('talk-key',(_,down)=>callback(down)),
     action: (name,text) => inv('mac.action',name,text),
-    phase: phase => ipc.send('mac.phase',phase)
+
   },
   fs: { readFile: (p, e) => inv('fs.readFile', p, e), writeFile: (p, d, e) => inv('fs.writeFile', p, d, e), stat: p => inv('fs.stat', p), mkdir: (p, o) => inv('fs.mkdir', p, o), rm: (p, o) => inv('fs.rm', p, o) },
   childProcess: {

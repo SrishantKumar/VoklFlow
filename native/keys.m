@@ -93,16 +93,66 @@ static napi_value press(napi_env env,napi_callback_info info) {
     napi_get_value_int32(env,arg,&code);
     for(int down=1;down>=0;down--) {
         CGEventRef e=CGEventCreateKeyboardEvent(NULL,code,down);
-        CGEventSetFlags(e,code==36?0:kCGEventFlagMaskCommand);
+        CGEventSetFlags(e,code==36||!down?0:kCGEventFlagMaskCommand);
         CGEventSetIntegerValueField(e,kCGEventSourceUserData,0x56464c57);
         CGEventPost(kCGHIDEventTap,e);
         CFRelease(e);
     }
     return NULL;
 }
+// Track only the destination of the current dictation, never its contents.
+#import <AppKit/AppKit.h>
+#include <unistd.h>
+
+static pid_t targetPID;
+static AXUIElementRef targetWindow, targetField;
+static AXUIElementRef attribute(AXUIElementRef item, CFStringRef name) {
+    CFTypeRef value = NULL;
+    if (!item || AXUIElementCopyAttributeValue(item,name,&value) != kAXErrorSuccess) return NULL;
+    return (AXUIElementRef)value;
+}
+static napi_value destination(napi_env env,napi_callback_info info) {
+    napi_value arg, result;
+    size_t argc=1;
+    bool capture=false;
+    napi_get_cb_info(env,info,&argc,&arg,NULL,NULL);
+    if (argc) napi_get_value_bool(env,arg,&capture);
+    pid_t pid=NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier;
+    bool external=pid>0 && pid!=getpid() && AXIsProcessTrusted();
+    AXUIElementRef app=external ? AXUIElementCreateApplication(pid) : NULL;
+    if (app) AXUIElementSetMessagingTimeout(app,0.15);
+    AXUIElementRef window=attribute(app,kAXFocusedWindowAttribute);
+    AXUIElementRef field=attribute(app,kAXFocusedUIElementAttribute);
+    CFTypeRef subrole=attribute(field,kAXSubroleAttribute);
+    bool safe=external && !(subrole && CFEqual(subrole,kAXSecureTextFieldSubrole));
+    if (subrole) CFRelease(subrole);
+    if (app) CFRelease(app);
+    if (capture) {
+        if (targetWindow) CFRelease(targetWindow);
+        if (targetField) CFRelease(targetField);
+        targetPID=safe ? pid : 0;
+        targetWindow=window;
+        targetField=field;
+    } else {
+        safe=safe && targetPID==pid &&
+            (!targetWindow || (window && CFEqual(window,targetWindow))) &&
+            (!targetField || (field && CFEqual(field,targetField)));
+        if (window) CFRelease(window);
+        if (field) CFRelease(field);
+    }
+    napi_get_boolean(env,safe,&result);
+    return result;
+}
+static napi_value modifiers(napi_env env,napi_callback_info info) {
+    napi_value result;
+    CGEventFlags mask=kCGEventFlagMaskControl|kCGEventFlagMaskAlternate|kCGEventFlagMaskCommand|kCGEventFlagMaskShift;
+    napi_get_boolean(env,(CGEventSourceFlagsState(kCGEventSourceStateHIDSystemState)&mask)!=0,&result);
+    return result;
+}
+
 static napi_value init(napi_env env,napi_value exports) {
-    napi_property_descriptor props[]={{"watch",NULL,watch},{"press",NULL,press}};
-    napi_define_properties(env,exports,2,props);
+    napi_property_descriptor props[]={{"watch",NULL,watch},{"press",NULL,press},{"destination",NULL,destination},{"modifiers",NULL,modifiers}};
+    napi_define_properties(env,exports,4,props);
     napi_add_env_cleanup_hook(env,clear,NULL);
     return exports;
 }

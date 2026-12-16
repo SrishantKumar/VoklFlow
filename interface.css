@@ -119,8 +119,13 @@ main:has(#v-settings.on) #banner{display:none}
 .wave canvas{width:100%;height:100%}
 .talk{width:96px;height:96px;padding:0;margin:7px 0 22px;position:relative;display:grid;place-items:center;border-radius:50%;color:white;border:1px solid #ffffff47;background:linear-gradient(155deg,#49bcff,#107bfa 58%,#2652dc);box-shadow:0 0 0 7px #298cff18,0 7px 22px #137dfa38,inset 0 1px 2px #ffffff55}
 .talk:hover{filter:brightness(1.08)}
-.talk svg{width:44%;height:44%}
-.talk.rec{background:#eb493f;box-shadow:0 0 0 7px #ee57442b}
+.talk>svg{width:44%;height:44%}
+.talk voice-mark{display:none;width:90%;height:90%}
+.talk:is(.rec,.busy)>svg{display:none}
+.talk:is(.rec,.busy) voice-mark{display:block}
+.talk.rec{background:linear-gradient(155deg,#51caff,#1685fa 56%,#244fd8);box-shadow:0 0 0 7px #1685fa26,0 0 28px #1685fa70,inset 0 1px 2px #ffffff66}
+.talk.rec:after{content:"";position:absolute;inset:-8px;border-radius:50%;border:1px solid #268aff77;animation:listen 1.8s ease-out infinite}
+@keyframes listen{to{transform:scale(1.18);opacity:0}}
 .talk.busy{opacity:.7}
 .cons-r{width:100%;display:grid;justify-items:center;gap:7px}
 .state{font-size:1.65rem;line-height:1.2;letter-spacing:-.035em;font-weight:640}
@@ -156,3 +161,7 @@ main:has(#v-settings.on) #banner{display:none}
 #keyLbl{margin-left:auto;font-size:.75rem;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 kbd{font:inherit;color:var(--ink);padding:2px 5px;border-radius:5px;border:1px solid var(--line);background:var(--plane)}
 @media(max-width:530px){#keyLbl{display:none}}
+.anywhere{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 16px;border-radius:14px;background:var(--tint);padding:14px 18px}
+.anywhere p{margin:3px 0 0;font-size:.82rem;line-height:1.45}
+#anywhere{background:#096cdd;color:white;white-space:nowrap;flex:none}
+@media(max-width:580px){.anywhere{flex-direction:column;align-items:flex-start;gap:10px}}
