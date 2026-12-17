@@ -12,20 +12,25 @@ body{margin:0}
 main{margin:4px;display:flex;align-items:center;background:#141b28f7;color:white;border:1px solid #ffffff40;border-radius:25px;padding:5px;gap:3px;font:500 13px system-ui;user-select:none}
 button{background:none;color:inherit;font:inherit;border:none;cursor:pointer;padding:0;height:36px;display:flex;align-items:center;justify-content:center;border-radius:20px}
 button:hover{background:#ffffff16}
-#toggle{gap:9px;flex:1;justify-content:flex-start}
-#icon{display:grid;place-items:center;background:#1276fb;border-radius:50%;width:36px;height:36px}
+#grip{width:26px;flex:none;color:#a5b3ca;cursor:grab;touch-action:none}
+#grip:hover{color:white}
+#grip:active{cursor:grabbing}
+#grip svg{pointer-events:none}
+#toggle{min-width:0;gap:9px;flex:1;justify-content:flex-start}
+#icon{flex:none;display:grid;place-items:center;background:#1276fb;border-radius:50%;width:36px;height:36px}
 voice-mark{display:none;width:36px;height:36px}
 body:is([data-state=rec],[data-state=busy]) voice-mark{display:block}
 body:is([data-state=rec],[data-state=busy]) #icon>svg{display:none}
 body:is([data-state=rec],[data-state=busy]) #icon{background:linear-gradient(155deg,#51caff,#1685fa 56%,#244fd8);box-shadow:0 0 13px #1685fa55}
 body[data-state=rec] #toggle:not(:disabled):after{content:'';width:11px;height:11px;border-radius:3px;background:#ff655e;margin-left:auto;margin-right:12px}
 body:not([data-state=idle]) #close{display:none}
-#label{white-space:nowrap;font-size:12px}
+#label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
 #close:disabled{visibility:hidden}
 #toggle:disabled{opacity:.75;cursor:default}
 #close{width:30px;color:#cdd6e7;font-size:19px}
 </style></head>
 <body><main>
 <button id="toggle"><span id="icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><voice-mark aria-hidden="true"></voice-mark></span><span id="label">Dictate</span></button>
+<button id="grip" title="Drag to move" aria-label="Drag to move floating mic"><svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/><circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/><circle cx="3" cy="15" r="1.5"/><circle cx="9" cy="15" r="1.5"/></svg></button>
 <button id="close" title="Hide floating mic" aria-label="Hide floating mic">×</button>
 </main></body></html>

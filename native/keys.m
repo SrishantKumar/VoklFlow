@@ -1,5 +1,7 @@
 #include <node_api.h>
 #include <ApplicationServices/ApplicationServices.h>
+#import <AppKit/AppKit.h>
+#include <unistd.h>
 
 // The event tap lives on Electron's main run loop. Only the bound chord's
 // transitions cross into JS, never the user's other keystrokes.
@@ -8,13 +10,75 @@ static CFRunLoopSourceRef source;
 static napi_threadsafe_function callback;
 static int keys[3], count, muted = -1;
 static bool held[3], active;
+static bool spaceEnabled, spaceTalking, spaceConsumed;
+static CGEventRef pendingSpace;
+static pid_t spacePID;
+static unsigned spaceGeneration;
+static char spaceStart, spaceStop;
+
+static void dropSpace(void) {
+    if (pendingSpace) CFRelease(pendingSpace);
+    pendingSpace=NULL;
+    spaceGeneration++;
+}
+static void endSpace(void) {
+    dropSpace();
+    if (spaceTalking) napi_call_threadsafe_function(callback,&spaceStop,napi_tsfn_nonblocking);
+    spaceTalking=spaceConsumed=false;
+}
+static napi_value enableSpace(napi_env env,napi_callback_info info) {
+    napi_value arg;
+    size_t argc=1;
+    napi_get_cb_info(env,info,&argc,&arg,NULL,NULL);
+    napi_get_value_bool(env,arg,&spaceEnabled);
+    if (!spaceEnabled && pendingSpace) dropSpace();
+    return NULL;
+}
+
+// Delay only a bare Space. Replay its original key-down before the next
+// event on a quick tap or overlapping typing, preserving keyboard order.
+static bool handleSpace(CGEventTapProxy proxy, CGEventType type, CGEventRef e, int code) {
+    bool repeat=type==kCGEventKeyDown && CGEventGetIntegerValueField(e,kCGKeyboardEventAutorepeat);
+    if (pendingSpace && !(code==49 && repeat)) {
+        if (NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier==spacePID) {
+            CGEventTapPostEvent(proxy,pendingSpace);
+            spaceConsumed=false;
+        }
+        dropSpace();
+    }
+    if (code!=49) return false;
+    if (spaceConsumed) {
+        if (type==kCGEventKeyUp) endSpace();
+        return true;
+    }
+    CGEventFlags mods=kCGEventFlagMaskCommand|kCGEventFlagMaskControl|kCGEventFlagMaskAlternate|
+                      kCGEventFlagMaskShift|kCGEventFlagMaskSecondaryFn;
+    if (!spaceEnabled || active || type!=kCGEventKeyDown || repeat ||
+        (CGEventGetFlags(e)&mods) || (count==1 && keys[0]==49)) return false;
+    spacePID=NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier;
+    if (spacePID<=0 || spacePID==getpid()) return false;
+    pendingSpace=CGEventCreateCopy(e);
+    if (!pendingSpace) return false;
+    spaceConsumed=true;
+    unsigned generation=++spaceGeneration;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,260*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+        if (generation!=spaceGeneration || !pendingSpace) return;
+        dropSpace();
+        if (spaceEnabled && NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier==spacePID) {
+            spaceTalking=true;
+            napi_call_threadsafe_function(callback,&spaceStart,napi_tsfn_nonblocking);
+        }
+    });
+    return true;
+}
 
 static void sendState(napi_env env, napi_value fn, void *ctx, void *data) {
     if (!env) return;
-    napi_value arg, receiver;
-    napi_get_boolean(env, data != NULL, &arg);
+    napi_value args[2], receiver;
+    napi_get_boolean(env,data && data!=&spaceStop,&args[0]);
+    napi_get_boolean(env,data==&spaceStart || data==&spaceStop,&args[1]);
     napi_get_undefined(env, &receiver);
-    napi_call_function(env, receiver, fn, 1, &arg, NULL);
+    napi_call_function(env, receiver, fn, 2, args, NULL);
 }
 static void transition(bool down) {
     if (down == active) return;
@@ -25,12 +89,14 @@ static CGEventRef handle(CGEventTapProxy proxy, CGEventType type, CGEventRef e, 
     if (type == kCGEventTapDisabledByTimeout || type == kCGEventTapDisabledByUserInput) {
         memset(held, 0, sizeof held);
         muted = -1;
+        endSpace();
         transition(false);
         CGEventTapEnable(tap, true);
         return e;
     }
     if (CGEventGetIntegerValueField(e,kCGEventSourceUserData)==0x56464c57) return e;
     int code = CGEventGetIntegerValueField(e,kCGKeyboardEventKeycode);
+    if (handleSpace(proxy,type,e,code)) return NULL;
     bool swallow = code == muted;
     if (swallow && type == kCGEventKeyUp) muted = -1;
     for (int i=0;i<count;i++) {
@@ -48,6 +114,7 @@ static CGEventRef handle(CGEventTapProxy proxy, CGEventType type, CGEventRef e, 
 }
 static void clear(void *unused) {
     if (!tap) return;
+    endSpace();
     CFRunLoopRemoveSource(CFRunLoopGetMain(),source,kCFRunLoopCommonModes);
     CFMachPortInvalidate(tap);
     CFRelease(source);
@@ -100,10 +167,40 @@ static napi_value press(napi_env env,napi_callback_info info) {
     }
     return NULL;
 }
-// Track only the destination of the current dictation, never its contents.
-#import <AppKit/AppKit.h>
-#include <unistd.h>
 
+
+// Electron panels can activate their process even with focusable:false.
+// Keep only the last external app, never its contents or a list of apps.
+static NSRunningApplication *previousApp;
+static id activationObserver;
+static void rememberApp(NSRunningApplication *app) {
+    if (!app || app.processIdentifier==getpid() || app==previousApp) return;
+    [previousApp release];
+    previousApp=[app retain];
+}
+static void stopObserving(void *unused) {
+    [NSWorkspace.sharedWorkspace.notificationCenter removeObserver:activationObserver];
+    [previousApp release];
+    previousApp=nil;
+}
+static napi_value returnToEditor(napi_env env,napi_callback_info info) {
+    NSRunningApplication *front=NSWorkspace.sharedWorkspace.frontmostApplication;
+    pid_t expected=front.processIdentifier;
+    if (expected==getpid()) {
+        expected=0;
+        if (previousApp && !previousApp.terminated &&
+            [previousApp activateWithOptions:NSApplicationActivateIgnoringOtherApps])
+            expected=previousApp.processIdentifier;
+    }
+    napi_value result;
+    napi_create_int32(env,expected,&result);
+    return result;
+}
+static napi_value frontPID(napi_env env,napi_callback_info info) {
+    napi_value result;
+    napi_create_int32(env,NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier,&result);
+    return result;
+}
 static pid_t targetPID;
 static AXUIElementRef targetWindow, targetField;
 static AXUIElementRef attribute(AXUIElementRef item, CFStringRef name) {
@@ -151,8 +248,15 @@ static napi_value modifiers(napi_env env,napi_callback_info info) {
 }
 
 static napi_value init(napi_env env,napi_value exports) {
-    napi_property_descriptor props[]={{"watch",NULL,watch},{"press",NULL,press},{"destination",NULL,destination},{"modifiers",NULL,modifiers}};
-    napi_define_properties(env,exports,4,props);
+    rememberApp(NSWorkspace.sharedWorkspace.frontmostApplication);
+    activationObserver=[NSWorkspace.sharedWorkspace.notificationCenter
+        addObserverForName:NSWorkspaceDidActivateApplicationNotification object:nil
+        queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+            rememberApp(note.userInfo[NSWorkspaceApplicationKey]);
+        }];
+    napi_add_env_cleanup_hook(env,stopObserving,NULL);
+    napi_property_descriptor props[]={{"enableSpace",NULL,enableSpace},{"returnToEditor",NULL,returnToEditor},{"frontPID",NULL,frontPID},{"watch",NULL,watch},{"press",NULL,press},{"destination",NULL,destination},{"modifiers",NULL,modifiers}};
+    napi_define_properties(env,exports,sizeof(props)/sizeof(props[0]),props);
     napi_add_env_cleanup_hook(env,clear,NULL);
     return exports;
 }

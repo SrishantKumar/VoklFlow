@@ -92,8 +92,10 @@ const mac = process.platform === 'darwin';
 const studio = () => shell.openExternal('https://sochworks.site/');
 ipcMain.handle('studio', studio);
 ipcMain.handle('notify', (_, options) => new Notification({title:'VoklFlow',body:options.body}).show());
+let restoreEditor, setSpaceEnabled=()=>{};
 if (mac) {
   const keys = require(path.join(app.isPackaged ? process.resourcesPath : __dirname,'native/keys.node'));
+  setSpaceEnabled=enabled=>keys.enableSpace(enabled);
   const trusted = () => systemPreferences.isTrustedAccessibilityClient(false);
   ipcMain.handle('mac.status', () => ({
     accessibility:trusted(), microphone:systemPreferences.getMediaAccessStatus('microphone')
@@ -105,10 +107,29 @@ if (mac) {
   ipcMain.handle('mac.manage', () => shell.openExternal(
     'x-apple.systempreferences:com.apple.preference.security?Privacy_' +
     (trusted() ? 'Microphone' : 'Accessibility')));
-  ipcMain.handle('mac.watch', (_, codes) => keys.watch(codes, down => {
-    if (!win.isDestroyed()) win.webContents.send('talk-key',down);
+  ipcMain.handle('mac.watch', (_, codes) => keys.watch(codes, (down,space) => {
+    if (!win.isDestroyed()) win.webContents.send('talk-key',down,space);
   }));
-  ipcMain.handle('mac.capture', () => keys.destination(true));
+  // Wait for the exact app that was active before a microphone click.
+  // Never follow the user into a different app while waiting.
+  restoreEditor=async () => {
+    const pid=keys.returnToEditor();
+    for (let i=0;pid && i<24;i++) {
+      const front=keys.frontPID();
+      if (front===pid) return true;
+      if (front && front!==process.pid) break;
+      await new Promise(resolve=>setTimeout(resolve,20));
+    }
+    return false;
+  };
+  ipcMain.handle('mac.restore', restoreEditor);
+  ipcMain.handle('mac.capture', async (_, click) => {
+    if (click && !(await restoreEditor())) return false;
+    const captured=keys.destination(true);
+    // A Home click may have started recording before activation finished.
+    if (click && captured && state==='rec' && !win.isFocused()) showMini();
+    return captured;
+  });
   ipcMain.handle('mac.action', async (_, action, text) => {
     if (!trusted()) throw Error('Allow VoklFlow in System Settings → Privacy & Security → Accessibility.');
     // Let the user release both halves of a chord before posting Cmd+V.
@@ -138,16 +159,59 @@ if (mac) {
 // This window must never take keyboard focus from the user's editor.
 const {screen} = require('electron');
 let mini, pinned=false, miniTimer, state='idle', manual=false;
+const miniWidth=230, miniHeight=56;
+const positionFile=path.join(app.getPath('userData'),'floating-position.json');
+let dragOffset;
+function positionMini() {
+  const displays=screen.getAllDisplays();
+  let saved;
+  try { saved=JSON.parse(fs.readFileSync(positionFile,'utf8')); }
+  catch (err) { if(err.code!=='ENOENT') console.warn('Ignoring unreadable mic position'); }
+  const display=displays.find(d=>d.id===saved?.display);
+  if (display && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+    const r=display.workArea;
+    moveMini(r,r.x+saved.x,r.y+saved.y);
+  } else {
+    const {workArea:r}=screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+    moveMini(r,r.x+(r.width-miniWidth)/2,r.y+r.height-miniHeight-22);
+  }
+}
+function moveMini(r,x,y) {
+  mini.setPosition(Math.round(Math.max(r.x,Math.min(x,r.x+r.width-miniWidth))),
+                   Math.round(Math.max(r.y,Math.min(y,r.y+r.height-miniHeight))));
+}
+ipcMain.on('mini.drag',(event,phase,x,y)=>{
+  if (event.sender!==mini?.webContents || !mini.isVisible()) return;
+  if (phase==='start') {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    dragOffset={x,y,restore:mac && !win.isFocused()};
+    return;
+  }
+  if (!dragOffset) return;
+  const cursor=screen.getCursorScreenPoint();
+  const {id,workArea:r}=screen.getDisplayNearestPoint(cursor);
+  moveMini(r,cursor.x-dragOffset.x,cursor.y-dragOffset.y);
+  if (phase==='end') {
+    // Restore the editor after releasing the mouse so capture survives the drag.
+    if (dragOffset.restore) restoreEditor();
+    dragOffset=null;
+    const [left,top]=mini.getPosition();
+    try {
+      fs.writeFileSync(positionFile,JSON.stringify({display:id,x:left-r.x,y:top-r.y}));
+    } catch (err) { console.warn('Could not save mic position',err.code); }
+  }
+});
 function renderMini(label) {
   if (!mini || mini.isDestroyed()) return;
+  setSpaceEnabled(pinned && mini.isVisible() && state==='idle');
   mini.webContents.send('mini.state', state, label ||
-    (state==='rec' ? 'Listening…' : state==='busy'?'Transcribing…':'Dictate'),
+    (state==='rec' ? 'Listening…' : state==='busy'?'Transcribing…':mac&&pinned?'Hold Space':'Dictate'),
     state==='busy' || (state==='rec' && !manual));
 }
 function showMini() {
   if (!mini) {
     mini = new BrowserWindow({
-      width:202,height:56,frame:false,transparent:true,focusable:false,show:false,
+      width:miniWidth,height:miniHeight,frame:false,transparent:true,focusable:false,show:false,
       alwaysOnTop:true,skipTaskbar:true,resizable:false,hasShadow:false,
       ...(mac ? {type:'panel'} : {}),
       webPreferences:{preload:path.join(__dirname,'floating.js'),sandbox:true,contextIsolation:true}
@@ -155,12 +219,19 @@ function showMini() {
     mini.setAlwaysOnTop(true,'floating');
     if (mac) mini.setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true,skipTransformProcessType:true});
     mini.webContents.on('did-finish-load',()=>renderMini());
-    mini.on('closed',()=>{mini=null;pinned=false});
+    mini.on('hide',()=>{dragOffset=null;setSpaceEnabled(false)});
+    const reposition=()=>{if (mini?.isVisible() && !dragOffset) positionMini()};
+    screen.on('display-removed',reposition);
+    screen.on('display-metrics-changed',reposition);
+    mini.once('closed',()=>{
+      screen.off('display-removed',reposition);
+      screen.off('display-metrics-changed',reposition);
+    });
+    mini.on('closed',()=>{setSpaceEnabled(false);mini=null;pinned=false});
     mini.loadFile(path.join(__dirname,'floating.html'));
   }
   if (!mini.isVisible()) {
-    const {workArea:r}=screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-    mini.setPosition(Math.round(r.x+(r.width-202)/2),r.y+r.height-78);
+    positionMini();
     mini.showInactive();
   }
   renderMini();
@@ -176,7 +247,7 @@ ipcMain.on('mini.toggle',()=>{
   if (state==='idle' || (manual && state==='rec')) win.webContents.send('mini.record');
 });
 ipcMain.on('mini.close',()=>{
-  if (state==='idle') { pinned=false; mini?.hide(); }
+  if (state==='idle') { pinned=false; setSpaceEnabled(false); mini?.hide(); }
 });
 ipcMain.on('mini.level',(event,level)=>{
   if (state==='rec' && event.sender===win.webContents && mini?.isVisible())

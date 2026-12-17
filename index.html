@@ -239,7 +239,7 @@ function status(){const c=st.cfg;let ok=false,lbl='';
  $('#anywhere').textContent=!ok||!c.autoPaste?'Open Settings':needsAccess?'Grant access':'Floating mic';
  $('#destinationHint').textContent=!ok?'Set up a speech engine first.':!c.autoPaste?'Turn on automatic paste to type at your cursor.':
   needsAccess?'Allow Accessibility for the talk key and automatic paste.':
-  'Click a message, note or email. Hold '+c.holdKeys.map(keyName).join(' + ')+', speak and release. Or use the floating mic to start and stop.';
+  'Click a message, note or email. Hold '+c.holdKeys.map(keyName).join(' + ')+', speak and release. '+(isMac()?'With the floating mic open, hold Space to talk or tap it to type a space.':'Or use the floating mic to start and stop.');
  banner()}
 function banner(){const b=$('#banner'),c=st.cfg;let h='';
  if(!D?.fs&&c.engine!=='builtin'){h=`<div class="banner"><p><b>VoklFlow lives on your desktop.</b> Install it as an app so it can listen from any program and paste where your cursor is. Until then you can try it here with Claude's built-in dictation.</p><button id="bInstall">Install as app</button><button id="bTry" style="background:none;color:inherit">Try it here</button></div>`}
@@ -520,7 +520,18 @@ async function macWatch(){
  status();
  await refreshMacMics().catch(e=>log(e.message));
 }
-function macKey(down){
+let spaceHeld=false;
+function macKey(down,space){
+ if(space){
+   if(down && macBound && engineOk && phase==='idle'){
+     spaceHeld=true;
+     start();
+   }else if(!down && spaceHeld){
+     spaceHeld=false;
+     if(phase==='rec')stop();
+   }
+   return;
+ }
  if(!macBound)return;
  if(down){
    if(macLocked){macLocked=false;macHeld=false;stop();return}
@@ -539,6 +550,7 @@ function macKey(down){
  }
 }
 function resetMac(){
+ spaceHeld=false;
  clearTimeout(releaseTimer);releaseTimer=null;macHeld=macLocked=false;
 }
 let watcher=null,holdSkip=false,wReady=false,wErr='';
@@ -604,12 +616,27 @@ async function transcribe(wav){const c=st.cfg;let f=wav.path;if(!f){f=dir+'/rec.
  return r.stdout.replace(/\[[\d:.\s\->]+\]/g,'').replace(/\s+/g,' ').trim()}
 
 /* ---------- start / stop ---------- */
-async function toggle(fromClick){if(phase==='busy')return;if(phase==='rec')return stop();return start(fromClick)}
+async function toggle(fromClick){
+ if(phase==='busy')return;
+ if(phase==='rec')return stop();
+ if(fromClick&&isMac()&&engineOk&&st.cfg.autoPaste){
+   const access=await macStatus();
+   if(!access.accessibility){
+     await D.window.show();
+     $('[data-v=settings]').click();
+     toast('Enable Accessibility for VoklFlow to type in other apps, then try again.');
+     await grant();
+     return;
+   }
+   if(phase!=='idle')return;
+ }
+ return start(fromClick);
+}
 let manualRecording=false, captured, targetWatcher;
 function captureTarget(manual){
  manualRecording=manual;
  targetWatcher=watcher;
- if(isMac())captured=D.mac.capture().catch(()=>false);
+ if(isMac())captured=D.mac.capture(manual&&st.cfg.autoPaste).catch(()=>false);
  else if(isWin()&&wReady&&watcher)captured=watcher.stdin.write('target\n').catch(()=>false);
  else captured=Promise.resolve(false);
 }
@@ -619,6 +646,10 @@ async function start(fromClick){const c=st.cfg;
  if(!engineOk){$('[data-v=settings]').click();toast('Finish engine setup first.');return}
  try{captureTarget(!!fromClick);phase='rec';t0=performance.now();ui();rec=micStart();await rec}catch(e){phase='idle';ui();toast('Microphone unavailable: '+e.message)}}
 async function stop(){resetMac();const c=st.cfg;phase='busy';ui();
+ // Stop the microphone immediately while macOS returns focus to the editor.
+ if(manualRecording&&isMac()&&c.autoPaste){
+   captured=Promise.all([captured,D.mac.restore()]).then(([ok,restored])=>ok&&restored).catch(()=>false);
+ }
  try{let raw='',secs=0;
   if(c.engine==='builtin'){secs=(performance.now()-t0)/1000;await dict.stop();raw=(finals+' '+liveTxt).trim()}
   else{const w=await (await rec).stop();rec=null;secs=w.secs;if(secs<.4){phase='idle';ui();toast('Too short — hold on a moment longer.');return}setState('Transcribing…');raw=await transcribe(w)}

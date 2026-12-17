@@ -26,12 +26,13 @@ const desktop = {
   },
   copy: text => inv('copy.transcript',text),
   mac: {
-    capture: () => inv('mac.capture'),
+    restore: () => inv('mac.restore'),
+    capture: click => inv('mac.capture',click),
     status: () => inv('mac.status'),
     grant: () => inv('mac.grant'),
     manage: () => inv('mac.manage'),
     watch: codes => inv('mac.watch',codes),
-    onKey: callback => ipc.on('talk-key',(_,down)=>callback(down)),
+    onKey: callback => ipc.on('talk-key',(_,down,space)=>callback(down,space)),
     action: (name,text) => inv('mac.action',name,text),
 
   },

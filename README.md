@@ -63,9 +63,11 @@ To change the shortcut, click **Settings → Talk key** and press your preferred
 2. Click in an editable field, such as a WhatsApp draft, a note, an email body, or a chat composer.
 3. Hold the talk key, speak, then release. Keep the text field focused until transcription finishes. Review the draft before sending.
 
-For mouse control, choose **Floating mic** on Home or **Floating microphone** in the tray menu. Focus your text field, click **Dictate**, then click **Stop**. Close the mic with ×. The large microphone in the main window is for recording inside VoklFlow.
+Choose **Floating mic** on Home or **Floating microphone** in the tray menu. On macOS, click in your text field, hold **Space** until you see **Listening**, speak, then release to insert the transcript. A quick tap still types a space. Close the floating mic with × to turn off this extra shortcut. Leave your regular talk key set to its default if you want to keep typing spaces normally.
 
-VoklFlow checks the destination before requesting paste. If it detects a focus change or cannot target the app, use **⌘V** or **Ctrl+V** to paste the copy. Some apps expose one shared editor for multiple conversations or block synthetic input. Keep the same conversation open. Avoid password fields. A paste request cannot guarantee the receiving app accepted it.
+Drag the six-dot handle to move the floating mic. VoklFlow remembers its position when you reopen it. For mouse control, click the floating microphone to start and click again to stop.
+
+On macOS, clicking the floating mic returns focus to your editor automatically. Starting from Home returns you to the last active app and shows the floating stop button. VoklFlow checks the destination before requesting paste. If it detects a focus change or cannot target the app, use **⌘V** or **Ctrl+V** to paste the copy. Some apps expose one shared editor for multiple conversations or block synthetic input. Keep the same conversation open. Avoid password fields. A paste request cannot guarantee the receiving app accepted it.
 
 Voice-triggered Enter is off by default. The optional **Allow “press Enter”** setting may send a message when your dictation ends in “press enter” or “hit enter.”
 
@@ -117,4 +119,4 @@ Groq transcription sends audio and dictionary hints to Groq. AI editing may also
 
 ## Cross-app test on macOS
 
-Run `npm run test:cross-app` in a desktop session with Accessibility access for Electron. Keep the temporary draft focused during the test. The test uses synthetic audio and a local transcript stub. It checks insertion in a separate AppKit editor and clipboard fallback when focus changes. It temporarily replaces the clipboard and restores plain text only.
+Run `npm run test:cross-app` in a desktop session with Accessibility access for Electron. Keep the temporary draft focused during the test. The test uses synthetic audio and a local transcript stub. It clicks the floating mic with macOS mouse events, checks insertion from both the floating and Home microphones in a separate AppKit editor, and verifies clipboard fallback when focus changes. It temporarily replaces the clipboard and restores plain text only.
